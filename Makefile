@@ -2993,7 +2993,6 @@ endif
 ifeq ($(CONFIG_PNO_SUPPORT), y)
 rustflags-y += --cfg config_pno_support
 endif
-HAL_COM_L1_FW_AOAC_RSVD_REF := tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.o
 _rust_cfg_gpio_wakeup :=
 ifeq ($(CONFIG_GPIO_WAKEUP), y)
 _rust_cfg_gpio_wakeup := y
@@ -5282,6 +5281,7 @@ endif
 HAL_COM_L1_TSF_RESET_REF := $(if $(_rust_cfg_tsf_reset_offload_l1),tests/host/hal/hal_com_tsf_reset_l1_ref.o,)
 HAL_COM_L1_RCR_REF := tests/host/hal/hal_com_rcr_l1_ref.o
 HAL_COM_L1_TSF_IFACE_REF := tests/host/hal/hal_com_tsf_l1_ref.o
+HAL_COM_L1_FW_AOAC_RSVD_REF := tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.o
 # W4-135: HALMAC BSSID setter kernel swap (HALMAC profile).
 _rust_cfg_hal_com_halmac_identity_l1 :=
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+RTW_HALMAC' $(src)/include/autoconf.h 2>/dev/null && echo y),)

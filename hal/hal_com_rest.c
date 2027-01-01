@@ -1973,11 +1973,6 @@ void rtw_rust_hal_com_fw_aoac_unpack_loc(PRSVDPAGE_LOC in,
 }
 #endif /* CONFIG_WOWLAN */
 
-struct mlme_priv *rtw_rust_hal_com_fw_aoac_mlmepriv(_adapter *adapter)
-{
-	return &adapter->mlmepriv;
-}
-
 #ifdef CONFIG_WOWLAN
 s32 rtw_rust_hal_com_fw_aoac_check_fwstate(_adapter *adapter, s32 state)
 {
