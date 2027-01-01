@@ -13997,6 +13997,13 @@ void rtw_rust_hal_com_ps_rsvd_joinbss_report(_adapter *adapter, u16 media_status
 	rtw_hal_set_hwreg(adapter, HW_VAR_H2C_FW_JOINBSSRPT, (u8 *)&media_status_rpt);
 }
 
+#ifndef CONFIG_MBSSID_CAM
+u8 rtw_rust_hal_com_adapter_iface_id(_adapter *adapter)
+{
+	return adapter ? adapter->iface_id : CONFIG_IFACE_NUMBER;
+}
+#endif
+
 u8 rtw_rust_hal_com_dft_port_id(struct dvobj_priv *dvobj)
 {
 	return dvobj ? dvobj->dft.port_id : 0;
