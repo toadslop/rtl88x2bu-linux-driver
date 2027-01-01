@@ -2200,7 +2200,7 @@ librust_hal_com_tsf_reset.a: $(RUST_TSF_RESET)
 test-tsf-reset-rust: test_hal_com_tsf_reset_rust
 	./test_hal_com_tsf_reset_rust
 
-	test_hal_com_tsf_reset_rust: test_hal_com_tsf_reset.c $(TSF_RESET_SHIM) \
+test_hal_com_tsf_reset_rust: test_hal_com_tsf_reset.c $(TSF_RESET_SHIM) \
 		$(TSF_RESET_ORACLE) librust_hal_com_tsf_reset.a
 	$(CC) $(CFLAGS) -I../include -DRUST_HAL_COM_TSF_RESET_ORACLE -o $@ \
 		test_hal_com_tsf_reset.c $(TSF_RESET_SHIM) $(TSF_RESET_ORACLE) \
