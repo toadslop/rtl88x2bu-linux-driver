@@ -3596,6 +3596,7 @@ rustflags-y += --cfg rtw_per_cmd_support_fw
 endif
 HAL_COM_L1_REQ_PER_RPT := $(if $(_rust_cfg_rtw_per_cmd_fw),tests/host/hal/hal_com_req_per_rpt_l1_ref.o,)
 HAL_COM_L1_DFT_PORT := $(if $(_rust_cfg_fw_multi_port),tests/host/hal/hal_com_dft_port_l1_ref.o,)
+HAL_COM_L1_PS_RSVD := $(if $(_rust_cfg_fw_multi_port),tests/host/hal/hal_com_ps_rsvd_l1_ref.o,)
 HAL_COM_L1_BTC_WL_PORT :=
 ifeq ($(_rust_cfg_fw_multi_port),y)
 ifeq ($(_rust_cfg_bt_coexist),y)
@@ -5389,6 +5390,9 @@ ifneq ($(_rust_cfg_fw_multi_port),)
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_dft_port_l1_ref.o \
 		tests/host/hal/hal_com_dft_port_l1_ref.c
+	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
+		-o tests/host/hal/hal_com_ps_rsvd_l1_ref.o \
+		tests/host/hal/hal_com_ps_rsvd_l1_ref.c
 endif
 ifneq ($(_rust_cfg_mbssid_cam),)
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
@@ -5471,6 +5475,7 @@ endif
 		tests/host/hal/hal_com_customer_str_l1_ref.o \
 		$(HAL_COM_L1_REQ_PER_RPT) \
 		$(HAL_COM_L1_DFT_PORT) \
+		$(HAL_COM_L1_PS_RSVD) \
 		$(HAL_COM_L1_MBID_CAM_REF) \
 		$(HAL_COM_L1_GPIO_WAKEUP_REF) \
 		$(if $(_rust_cfg_gpio_wakeup_l1),tests/host/hal/hal_com_gpio_pin_l1_ref.o,) \
