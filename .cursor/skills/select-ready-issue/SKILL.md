@@ -189,16 +189,19 @@ An issue is **ready** when:
 
 When multiple issues are ready, pick the **first** match:
 
-1. **Parallel lanes** — prefer an issue whose **touch set** (C file, `rust/*.rs`,
+1. **Crate extraction (`C*`)** — ready crate-lane issues (epic **E13**) lead
+   the frontier per the crate-first policy; each one extracts a slice into a
+   workspace crate before the next slice is ported
+2. **Parallel lanes** — prefer an issue whose **touch set** (C file, `rust/*.rs`,
    Makefile swap, ffi) does **not** overlap any other **open in-flight PR**
    (spread work across `rtw_rf.c`, `rtw_recv.c`, `rtw_mlme.c`, etc. instead of
    two agents editing the same paths)
-2. **Unblock others** — issues on the critical path for the current wave
-3. **Same wave, lowest ID** within the chosen lane — e.g. `W3-04` before `W3-07`
+3. **Unblock others** — issues on the critical path for the current wave
+4. **Same wave, lowest ID** within the chosen lane — e.g. `W3-04` before `W3-07`
    when both are in the same file and ready
-4. **Test infra** (`T*`) when it unblocks CI for in-flight translation work
-5. **Architecture** (`A*`) when a wave child lists it in `blocked_by`
-6. **User override** — if the user named an issue, use that
+5. **Test infra** (`T*`) when it unblocks CI for in-flight translation work
+6. **Architecture** (`A*`) when a wave child lists it in `blocked_by`
+7. **User override** — if the user named an issue, use that
 
 ## 5. Load the full spec
 

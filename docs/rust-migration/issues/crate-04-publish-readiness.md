@@ -25,7 +25,10 @@ Make the extracted E13 crates publishable to crates.io:
 
 - Publishing itself happens after this issue is closed and a maintainer confirms
   the license review — do not publish from this issue.
-- Driver stays GPL-2.0; only the extracted library crates change license posture.
+- The driver stays GPL-2.0. The **license of each extracted crate is an outcome
+  of this review** (`GPL-2.0` vs `MIT OR Apache-2.0` dual-license vs another
+  compatible option) — do not assume or pre-select a relicense; record the
+  decision and attribution analysis per crate.
 
 ## Acceptance
 

@@ -1,23 +1,32 @@
 ---
-title: "[C-02] Extract ieee80211-ie crate from rtw_ieee80211 pure helpers"
-labels: [rust-migration, phase-3, size/~200]
+title: "[C-02] Extract ieee80211-ie crate from rtw_ieee80211 IE helpers"
+labels: [rust-migration, phase-3]
 type: child
 id: C-02
 epic: E13
 blocked_by: [C-01]
-estimate_loc: 200
+estimate_loc: 800
 ---
 
 ## Goal
 
-Extract management-frame IE parse/build helpers from the landed
-[`rust/rtw_ieee80211.rs`](../../../rust/rtw_ieee80211.rs) ports (W3-03, W3-27/W3-28,
-W3-76 lineage) into a standalone crate:
+Extract management-frame IE parse/build helpers into a standalone crate from the
+**two** files where the landed W3 ports live:
 
-- `rust/crates/ieee80211-ie/` — IE walk/parse and builder helpers that need no
-  driver globals or `adapter` context
-- Depends on `wlan-types` (path dependency within the workspace)
-- Same L2 vectors as the in-tree port ship as the crate's test suite
+- [`rust/rtw_ieee80211.rs`](../../../rust/rtw_ieee80211.rs) (W3-03):
+  `rtw_get_ie`, `rtw_get_ie_ex`, `rtw_ies_remove_ie`
+- [`rust/rtw_ieee80211_rest.rs`](../../../rust/rtw_ieee80211_rest.rs)
+  (~2600 lines — extract only the pure IE slice, not the whole file):
+  - W3-27 cipher-suite getters: `rtw_get_wpa_cipher_suite` and siblings
+  - W3-28 WPA/RSN IE parse: `rtw_parse_wpa_ie`, `rtw_parse_wpa2_ie`
+  - W3-76 generic element parse: `rtw_ieee802_11_parse_elems`
+
+  Enumerate the exact pure helpers at planning time; helpers that touch driver
+  globals or `adapter` context stay in-tree.
+
+- `rust/crates/ieee80211-ie/` — depends on `wlan-types` (path dependency within
+  the workspace); same L2 vectors as the in-tree port ship as the crate's test
+  suite
 
 ## Notes
 
@@ -27,6 +36,13 @@ W3-76 lineage) into a standalone crate:
   (L1 green).
 - Scope line: 802.11 management-frame information elements — parse/build without
   a driver stack.
+
+### Sizing
+
+The rest-file slice alone is far more than one PR. Path B must plan a **PR
+stack** under [`plan-stacked-prs`](../../../.cursor/skills/plan-stacked-prs/SKILL.md)
+(e.g. W3-03 walk/remove helpers → cipher-suite getters → WPA/RSN IE parse →
+`parse_elems`), each ≤250 changed lines.
 
 ## Acceptance
 

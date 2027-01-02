@@ -15,7 +15,7 @@ Landed implementation docs (not issue tracking):
 - [`docs/rust-migration.md`](../../rust-migration.md) — phases, ABI, build contract, PR checklist
 - [`docs/smoke-test.md`](../../smoke-test.md) — L4 hardware STA checklist
 - [`../architecture.md`](../architecture.md) — domain types / layering
-- [`../ecosystem.md`](../ecosystem.md) — adopt external crates, extract standalone libraries (Phase 2+)
+- [`../ecosystem.md`](../ecosystem.md) — extract standalone crates (crate-first, prioritized now), adopt external crates (per module, post-parity)
 - [`../test-plan.md`](../test-plan.md) — L0–L4 gates
 - [`../porting-guide.md`](../porting-guide.md) — FFI rules and known C→Rust pitfalls
 - [`../dev-environment.md`](../dev-environment.md) — toolchain / pinned kernel / L3 QEMU gotchas (Wave 0)
@@ -43,7 +43,7 @@ mutable paths) when multiple issues are ready. Use `gh issue list` /
 **Crate-first ordering:** extraction issues (draft IDs `C-*`, epic **E13**) are the
 primary near-term deliverable; `find-work.sh` ranks them ahead of other prefixes in
 the ready frontier. See "Crate-first prioritization" in
-[`../rust-migration.md`](../rust-migration.md).
+[`../../rust-migration.md`](../../rust-migration.md).
 
 **Epic planning:** `epic-*.md` files describe wave structure and deferred scope.
 They are planning notes, not a substitute for GitHub issue state.

@@ -10,7 +10,7 @@ blocked_by: []
 
 Extract reusable 802.11 wire-format and security logic as standalone crates for
 community contribution (**prioritized now**, ahead of Phase 1 exit — see
-"Crate-first prioritization" in [`../rust-migration.md`](../rust-migration.md)),
+"Crate-first prioritization" in [`../../rust-migration.md`](../../rust-migration.md)),
 and replace hand-rolled primitives with mature Rust ecosystem crates where L2
 parity holds (per module, post-parity).
 
