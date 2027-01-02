@@ -1,10 +1,18 @@
 # Review rules: Rust rewrites of the RTL88x2BU Linux kernel driver
 
-Normative migration references — read and apply these before reviewing:
+## When these rules apply
 
-- [Porting guide](../docs/rust-migration/porting-guide.md) — FFI rules, known pitfalls (FX-NN), and the "Reviewer checklist" section. Treat it as the primary review reference; verify the diff against its checklist and TL;DR rules.
-- [Architecture](../docs/rust-migration/architecture.md) — layering and domain-type rules.
-- [Test plan](../docs/rust-migration/test-plan.md) — L0–L4 gate requirements and the per-PR checklist.
+These rules apply to **C→Rust translation PRs**: diffs that touch `rust/**`, or that port, replace, or remove C driver code (`*.c`/`*.h`) as part of the migration.
+
+For docs/CI/config-only changes (e.g. `docs/**`, `.github/**`, `scripts/**`, `.cursor/**`), the C-parity and semantic-equivalence requirements do not apply — there is no C oracle to compare against. Review such changes for clarity, factual correctness, internal consistency, and consistency with the migration docs, and do not demand L0–L4 gate evidence or C-behavior parity. If a mixed PR touches both driver code and docs/config, apply the full rules to the driver-code portion only.
+
+## Normative migration references
+
+Read and apply these before reviewing translation PRs (link-free copies; the paths in each header point at the canonical files):
+
+- [Porting guide reference](bugbot/ref-porting-guide.md) — FFI rules, known pitfalls (FX-NN), and the "Reviewer checklist" section. Treat it as the primary review reference; verify the diff against its checklist and TL;DR rules.
+- [Architecture reference](bugbot/ref-architecture.md) — layering and domain-type rules.
+- [Test plan reference](bugbot/ref-test-plan.md) — L0–L4 gate requirements and the per-PR checklist.
 
 Detailed rule files:
 
