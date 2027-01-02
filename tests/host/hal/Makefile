@@ -2596,4 +2596,4 @@ clean:
 		test_hal_com_msr test_hal_com_msr_rust librust_hal_com_msr.a \
 		test_hal_com_tx_aclt_set test_hal_com_tx_aclt_set_rust \
 		librust_hal_com_tx_aclt_set.a \
-		test_hal_com_fw_dbg_h2c
+		test_hal_com_fw_dbg_h2c test_hal_com_fw_dbg_h2c_rust librust_hal_com_fw_dbg_h2c.a

@@ -5629,6 +5629,7 @@ rust-check-symbols-hal-com: rust-objects-hal-com
 		ALLOWLIST=docs/rust-migration/scripts/hal_com.allow ALLOW_VACUOUS=1
 	$(MAKE) rust-check-symbols-hal-com-ps-rsvd
 	$(MAKE) rust-check-symbols-hal-com-p2p-ps
+	$(MAKE) rust-check-symbols-hal-com-fw-dbg-h2c
 # W4-146: L1 with CONFIG_FW_MULTI_PORT_SUPPORT (concurrent 8822B).
 rust-check-symbols-hal-com-ps-rsvd: rust-objects-hal-com-ps-rsvd-l1
 	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
