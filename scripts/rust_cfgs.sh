@@ -38,17 +38,12 @@ includes=(
 	"-include" "${srcdir}/include/hal_ic_cfg.h"
 )
 
-# If preprocessing fails (L1 unit targets pass USER_EXTRA_CFLAGS subsets that
-# can trip drv_conf.h #error guards), keep the existing output untouched and
-# exit 0 — that is the de-facto behavior of the parse-time $(shell) call in
-# the Makefile, whose failure make silently ignores, and unit-specific cfgs
-# reach the units via RUSTFLAGS anyway. Failing here loudly would break unit
-# builds that previously only relied on a cfgs file generated with the
-# module-wide ccflags.
-if ! "$cc" -dM -E "$@" "${includes[@]}" -I"${srcdir}/include" -x c /dev/null >"$dM" 2>/dev/null; then
-	echo "rust_cfgs: $cc preprocessing failed with the given ccflags; keeping $out unchanged" >&2
-	exit 0
-fi
+# A preprocessor failure here is fatal on purpose: it means the ccflags
+# violate drv_conf.h #error guards (or a header is broken), and silently
+# keeping a stale cfgs file would compile rust units against the wrong cfg
+# set. L1 unit targets that pass unit-specific USER_EXTRA_CFLAGS must keep
+# the flag set drv_conf.h-valid (see rust-objects-rtw-debug-proc-mcc).
+"$cc" -dM -E "$@" "${includes[@]}" -I"${srcdir}/include" -x c /dev/null >"$dM" 2>/dev/null
 
 # Full preprocessor set, including values the sed filter below drops.
 # The autoconf.h backstop must not light a cfg from a #define the

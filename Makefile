@@ -6310,9 +6310,14 @@ rust-check-symbols-rtw-debug-proc-phy-cap: rust-objects-rtw-debug-proc-phy-cap-c
 		ALLOWLIST=docs/rust-migration/scripts/rtw_debug_proc_phy_cap.allow ALLOW_VACUOUS=1
 
 # W3-222: host C oracle vs rust/rtw_debug_proc_mcc.o (MCC registry proc setters).
+# The flag set must be drv_conf.h-valid (MCC_MODE requires CONCURRENT_MODE and
+# forbids BT_COEXIST/TDLS) or the T21 cfg generation aborts; CONFIG_MCC_MODE=y
+# feeds -DCONFIG_MCC_MODE to the cfgs generation so the unit compiles with
+# --cfg=config_mcc_mode like the C oracle's -DCONFIG_MCC_MODE.
 rust-objects-rtw-debug-proc-mcc:
 	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-rtw-debug-proc-mcc"; exit 1; }
-	$(MAKE) $(KBUILD_OPTS) CONFIG_MCC_MODE=y USER_EXTRA_CFLAGS=-DCONFIG_MCC_PHYDM_OFFLOAD \
+	$(MAKE) $(KBUILD_OPTS) CONFIG_MCC_MODE=y CONFIG_CONCURRENT_MODE=y CONFIG_BT_COEXIST=n \
+		USER_EXTRA_CFLAGS="-DCONFIG_CONCURRENT_MODE -DCONFIG_MCC_PHYDM_OFFLOAD" \
 		RUSTFLAGS="--cfg config_mcc_phydm_offload" -C $(KSRC) M=$(shell pwd) rust/rtw_debug_proc_mcc.o
 rust-objects-rtw-debug-proc-mcc-c:
 	@mkdir -p tests/host/debug
