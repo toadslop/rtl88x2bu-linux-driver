@@ -9,12 +9,14 @@ typedef int s32;
 
 struct _adapter;
 
+/* Matches kernel RSVDPAGE_LOC for default profile (WOWLAN/P2P WOW off). */
 typedef struct {
 	u8 LocProbeRsp;
 	u8 LocPsPoll;
 	u8 LocNullData;
 	u8 LocQosNull;
 	u8 LocBTQosNull;
+	u8 LocApOffloadBCN;
 	u8 loc_fw_dbg_msg_pkt;
 } RSVDPAGE_LOC;
 

@@ -22,35 +22,77 @@ void rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd(struct _adapter *, RSVDPAGE_LOC *)
 void rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd_c_oracle(struct _adapter *,
 						       RSVDPAGE_LOC *);
 
+struct fw_dbg_h2c_snap {
+	int count;
+	u8 cmd;
+	unsigned int len;
+	u8 buf[H2C_FW_DBG_MSG_PKT_LEN];
+};
+
+static void snap_dut(RSVDPAGE_LOC *loc, struct fw_dbg_h2c_snap *s)
+{
+	const u8 *buf;
+
+	host_fw_dbg_h2c_reset();
+	rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd(host_fw_dbg_h2c_adapter(), loc);
+	s->count = host_fw_dbg_h2c_count();
+	s->cmd = host_fw_dbg_h2c_cmd(0);
+	s->len = host_fw_dbg_h2c_len(0);
+	buf = host_fw_dbg_h2c_buf(0);
+	memset(s->buf, 0, sizeof(s->buf));
+	if (buf)
+		memcpy(s->buf, buf, H2C_FW_DBG_MSG_PKT_LEN);
+}
+
+static void snap_oracle(RSVDPAGE_LOC *loc, struct fw_dbg_h2c_snap *s)
+{
+	const u8 *buf;
+
+	host_fw_dbg_h2c_reset();
+	rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd_c_oracle(host_fw_dbg_h2c_adapter(), loc);
+	s->count = host_fw_dbg_h2c_count();
+	s->cmd = host_fw_dbg_h2c_cmd(0);
+	s->len = host_fw_dbg_h2c_len(0);
+	buf = host_fw_dbg_h2c_buf(0);
+	memset(s->buf, 0, sizeof(s->buf));
+	if (buf)
+		memcpy(s->buf, buf, H2C_FW_DBG_MSG_PKT_LEN);
+}
+
 static int cmp_snap(u8 loc_val)
 {
 	RSVDPAGE_LOC loc = {0};
-	const u8 *dut_buf;
-	const u8 *ora_buf;
+	struct fw_dbg_h2c_snap dut;
+	struct fw_dbg_h2c_snap ora;
 
+	loc.LocApOffloadBCN = 0xAB;
 	loc.loc_fw_dbg_msg_pkt = loc_val;
-	host_fw_dbg_h2c_reset();
-	rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd(host_fw_dbg_h2c_adapter(), &loc);
-	dut_buf = host_fw_dbg_h2c_buf(0);
-	host_fw_dbg_h2c_reset();
-	rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd_c_oracle(host_fw_dbg_h2c_adapter(), &loc);
-	ora_buf = host_fw_dbg_h2c_buf(0);
+	snap_dut(&loc, &dut);
+	snap_oracle(&loc, &ora);
 
-	if (host_fw_dbg_h2c_count() != 1 || host_fw_dbg_h2c_cmd(0) != H2C_FW_DBG_MSG_PKT ||
-	    host_fw_dbg_h2c_len(0) != H2C_FW_DBG_MSG_PKT_LEN)
+	if (dut.count != 1 || dut.cmd != H2C_FW_DBG_MSG_PKT ||
+	    dut.len != H2C_FW_DBG_MSG_PKT_LEN)
 		return 1;
-	if (!dut_buf || !ora_buf || dut_buf[0] != ora_buf[0] || dut_buf[1] != ora_buf[1])
+	if (ora.count != dut.count || ora.cmd != dut.cmd || ora.len != dut.len)
 		return 2;
-	if ((dut_buf[0] & 1u) != 1u || dut_buf[1] != loc_val)
+	if (memcmp(dut.buf, ora.buf, H2C_FW_DBG_MSG_PKT_LEN) != 0)
 		return 3;
+	if ((dut.buf[0] & 1u) != 1u || dut.buf[1] != loc_val)
+		return 4;
 	return 0;
 }
 
 int main(void)
 {
-	if (cmp_snap(7) != 0) {
-		fprintf(stderr, "hal_com_fw_dbg_h2c L2 failed\n");
-		return 1;
+	static const u8 seeds[] = {0, 7, 0xff};
+	unsigned int i;
+
+	for (i = 0; i < sizeof(seeds); i++) {
+		if (cmp_snap(seeds[i]) != 0) {
+			fprintf(stderr, "hal_com_fw_dbg_h2c L2 failed loc=%u\n",
+				(unsigned)seeds[i]);
+			return 1;
+		}
 	}
 	printf("OK hal_com_fw_dbg_h2c L2\n");
 	return 0;
