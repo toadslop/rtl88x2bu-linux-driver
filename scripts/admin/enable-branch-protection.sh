@@ -1,5 +1,6 @@
 #!/bin/bash
-# T18/T19: Enable branch protection on master with L0/L1/L2 + rustfmt + module-l3.
+# T18/T19: Enable branch protection on master with L0/L1/L2 + rustfmt +
+# module-l3 + workflows-lint + zizmor.
 # Requires a token with repo admin rights (Settings → Branches API).
 # Automation PATs without administration scope return HTTP 403 — run locally as maintainer.
 set -euo pipefail
@@ -16,6 +17,7 @@ REQUIRED_CONTEXTS=(
 	rustfmt
 	module-l3
 	workflows-lint
+	zizmor
 )
 
 if ! command -v gh >/dev/null 2>&1; then
