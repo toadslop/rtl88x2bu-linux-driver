@@ -26,7 +26,9 @@ extern "C" {
     fn rtw_rust_hal_com_write32(adapter: *mut c_void, addr: U32, val: U32);
     fn rtw_rust_hal_com_read16(adapter: *mut c_void, addr: U32) -> U16;
     #[cfg(not(host_hal_com_wow_rxdma_test))]
-    fn rtw_rust_hal_com_wow_log_force_enable_rxdma();
+    fn rtw_rust_hal_com_wow_log_force_enable_rxdma_set();
+    #[cfg(not(host_hal_com_wow_rxdma_test))]
+    fn rtw_rust_hal_com_wow_log_force_enable_rxdma_release();
     #[cfg(not(host_hal_com_wow_rxdma_test))]
     fn rtw_rust_hal_com_wow_log_release_rxdma(val: U32);
     #[cfg(not(host_hal_com_wow_rxdma_test))]
@@ -35,15 +37,15 @@ extern "C" {
     fn rtw_rust_hal_com_wow_log_rx_dma_idle();
     #[cfg(not(host_hal_com_wow_rxdma_test))]
     fn rtw_rust_hal_com_wow_log_pause_fail(tmp_hi: U16, has_req: U8);
-    #[cfg(all(not(host_hal_com_wow_rxdma_test), config_usb_hci))]
+    #[cfg(config_usb_hci)]
     fn rtw_rust_hal_com_wow_usb_stop_if_started(adapter: *mut c_void);
-    #[cfg(all(not(host_hal_com_wow_rxdma_test), config_usb_hci))]
+    #[cfg(config_usb_hci)]
     fn rtw_rust_hal_com_wow_usb_start_if_stopped(adapter: *mut c_void);
     #[cfg(all(
         not(host_hal_com_wow_rxdma_test),
         any(config_sdio_hci, config_gspi_hci)
     ))]
-    fn RecvOnePkt(adapter: *mut c_void) -> i32;
+    fn RecvOnePkt(adapter: *mut c_void) -> U8;
     #[cfg(all(
         not(host_hal_com_wow_rxdma_test),
         any(config_sdio_hci, config_gspi_hci)
@@ -54,11 +56,14 @@ extern "C" {
 #[cfg(any(config_wowlan, config_ap_wowlan, host_hal_com_wow_rxdma_test))]
 #[no_mangle]
 pub extern "C" fn rtw_rust_hal_com_wow_force_enable_rxdma(adapter: *mut c_void) {
+    // SAFETY: C callers pass a valid `_adapter` with working MMIO shims.
     unsafe {
         #[cfg(not(host_hal_com_wow_rxdma_test))]
-        rtw_rust_hal_com_wow_log_force_enable_rxdma();
+        rtw_rust_hal_com_wow_log_force_enable_rxdma_set();
         let wow = rtw_rust_hal_com_read8(adapter, REG_WOW_CTRL);
         rtw_rust_hal_com_write8(adapter, REG_WOW_CTRL, wow & 0xf0);
+        #[cfg(not(host_hal_com_wow_rxdma_test))]
+        rtw_rust_hal_com_wow_log_force_enable_rxdma_release();
         let rx = rtw_rust_hal_com_read32(adapter, REG_RXPKT_NUM);
         rtw_rust_hal_com_write32(adapter, REG_RXPKT_NUM, rx & !RW_RELEASE_EN);
     }
@@ -67,6 +72,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_force_enable_rxdma(adapter: *mut c_void) 
 #[cfg(any(config_wowlan, config_ap_wowlan, host_hal_com_wow_rxdma_test))]
 #[no_mangle]
 pub extern "C" fn rtw_rust_hal_com_wow_release_rx_dma(adapter: *mut c_void) {
+    // SAFETY: C callers pass a valid `_adapter` with working MMIO shims.
     unsafe {
         let val32 = rtw_rust_hal_com_read32(adapter, REG_RXPKT_NUM);
         let cleared = val32 & !RW_RELEASE_EN;
@@ -80,6 +86,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_release_rx_dma(adapter: *mut c_void) {
 #[no_mangle]
 pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 {
     let mut ret = 0u8;
+    // SAFETY: MMIO and HCI shims match the original `rtw_hal_pause_rx_dma` contract.
     unsafe {
         #[cfg(not(host_hal_com_wow_rxdma_test))]
         rtw_rust_hal_com_wow_log_pause_dma();
@@ -90,16 +97,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 
         loop {
             if (rtw_rust_hal_com_read32(adapter, REG_RXPKT_NUM) & RXDMA_IDLE) != 0 {
                 #[cfg(config_usb_hci)]
-                {
-                    #[cfg(not(host_hal_com_wow_rxdma_test))]
-                    rtw_rust_hal_com_wow_usb_stop_if_started(adapter);
-                    #[cfg(host_hal_com_wow_rxdma_test)]
-                    {
-                        if host_wow_rxdma_usb_intf_started(adapter) == _TRUE {
-                            host_wow_rxdma_usb_intf_stop(adapter);
-                        }
-                    }
-                }
+                rtw_rust_hal_com_wow_usb_stop_if_started(adapter);
 
                 #[cfg(not(host_hal_com_wow_rxdma_test))]
                 rtw_rust_hal_com_wow_log_rx_dma_idle();
@@ -111,20 +109,11 @@ pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 
             {
                 let res = RecvOnePkt(adapter);
                 #[cfg(not(host_hal_com_wow_rxdma_test))]
-                rtw_rust_hal_com_wow_log_recv_one_pkt(res);
+                rtw_rust_hal_com_wow_log_recv_one_pkt(i32::from(res));
             }
 
             #[cfg(config_usb_hci)]
-            {
-                #[cfg(not(host_hal_com_wow_rxdma_test))]
-                rtw_rust_hal_com_wow_usb_start_if_stopped(adapter);
-                #[cfg(host_hal_com_wow_rxdma_test)]
-                {
-                    if host_wow_rxdma_usb_intf_started(adapter) == _FALSE {
-                        host_wow_rxdma_usb_intf_start(adapter);
-                    }
-                }
-            }
+            rtw_rust_hal_com_wow_usb_start_if_stopped(adapter);
 
             if trycnt == 0 {
                 trycnt = -1;
@@ -148,11 +137,4 @@ pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 
         }
     }
     ret
-}
-
-#[cfg(host_hal_com_wow_rxdma_test)]
-extern "C" {
-    fn host_wow_rxdma_usb_intf_started(adapter: *mut c_void) -> U8;
-    fn host_wow_rxdma_usb_intf_stop(adapter: *mut c_void);
-    fn host_wow_rxdma_usb_intf_start(adapter: *mut c_void);
 }

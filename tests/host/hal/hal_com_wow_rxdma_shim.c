@@ -60,8 +60,11 @@ u32 rtw_rust_hal_com_read32(struct _adapter *adapter, u32 addr)
 void rtw_rust_hal_com_write32(struct _adapter *adapter, u32 addr, u32 val)
 {
 	(void)adapter;
-	if (addr == REG_RXPKT_NUM)
+	if (addr == REG_RXPKT_NUM) {
+		if (val & RW_RELEASE_EN)
+			host_wow_rxdma_trace.rxpkt_or_release_writes++;
 		host_wow_rxdma_trace.g_rxpkt_num = val;
+	}
 }
 
 u16 rtw_rust_hal_com_read16(struct _adapter *adapter, u32 addr)
@@ -91,4 +94,16 @@ void host_wow_rxdma_usb_intf_start(void *adapter)
 	(void)adapter;
 	host_wow_rxdma_trace.usb_intf_start_calls++;
 	g_adapter.usb_intf_started = _TRUE;
+}
+
+void rtw_rust_hal_com_wow_usb_stop_if_started(struct _adapter *adapter)
+{
+	if (_TRUE == adapter->usb_intf_started)
+		host_wow_rxdma_usb_intf_stop(adapter);
+}
+
+void rtw_rust_hal_com_wow_usb_start_if_stopped(struct _adapter *adapter)
+{
+	if (_FALSE == adapter->usb_intf_started)
+		host_wow_rxdma_usb_intf_start(adapter);
 }

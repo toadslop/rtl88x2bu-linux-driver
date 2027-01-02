@@ -28,6 +28,7 @@ struct host_wow_rxdma_trace {
 	unsigned int usb_intf_stop_calls;
 	unsigned int enable_func_rx;
 	unsigned int enable_func_tx;
+	unsigned int rxpkt_or_release_writes;
 	u8 g_wow_ctrl;
 	u32 g_rxpkt_num;
 };
@@ -49,7 +50,15 @@ u8 host_wow_rxdma_usb_intf_started(void *adapter);
 void host_wow_rxdma_usb_intf_stop(void *adapter);
 void host_wow_rxdma_usb_intf_start(void *adapter);
 
+void rtw_rust_hal_com_wow_force_enable_rxdma(struct _adapter *adapter);
+void rtw_rust_hal_com_wow_release_rx_dma(struct _adapter *adapter);
 u8 rtw_rust_hal_com_wow_pause_rx_dma(struct _adapter *adapter);
+
+void rtw_rust_hal_com_wow_force_enable_rxdma_c_oracle(struct _adapter *adapter);
+void rtw_rust_hal_com_wow_release_rx_dma_c_oracle(struct _adapter *adapter);
 u8 rtw_rust_hal_com_wow_pause_rx_dma_c_oracle(struct _adapter *adapter);
+
+void rtw_rust_hal_com_wow_usb_stop_if_started(struct _adapter *adapter);
+void rtw_rust_hal_com_wow_usb_start_if_stopped(struct _adapter *adapter);
 
 #endif

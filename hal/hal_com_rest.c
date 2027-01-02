@@ -1989,9 +1989,13 @@ void rtw_rust_hal_com_log_fw_dbg_msg_pkt_loc(u8 loc)
 
 #if defined(CONFIG_WOWLAN) || defined(CONFIG_AP_WOWLAN)
 
-void rtw_rust_hal_com_wow_log_force_enable_rxdma(void)
+void rtw_rust_hal_com_wow_log_force_enable_rxdma_set(void)
 {
 	RTW_INFO("%s: Set 0x690=0x00\n", "rtw_hal_force_enable_rxdma");
+}
+
+void rtw_rust_hal_com_wow_log_force_enable_rxdma_release(void)
+{
 	RTW_PRINT("%s: Release RXDMA\n", "rtw_hal_force_enable_rxdma");
 }
 
