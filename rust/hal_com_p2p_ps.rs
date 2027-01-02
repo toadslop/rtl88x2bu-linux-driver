@@ -57,7 +57,7 @@ extern "C" {
     fn rtw_hal_get_port(adapter: *mut c_void) -> U8;
     fn rtw_rust_hal_com_adapter_to_dvobj(adapter: *mut c_void) -> *mut c_void;
     fn rtw_halmac_p2pps(dvobj: *mut c_void, pp2p_ps_para: *mut HalP2pPsPara) -> S32;
-    fn rtw_mi_buddy_check_fwstate(adapter: *mut c_void, state: S32) -> S32;
+    fn rtw_mi_buddy_check_fwstate(adapter: *mut c_void, state: S32) -> U8;
     #[cfg(not(host_hal_com_p2p_ps_test))]
     fn rtw_rust_hal_com_log_p2p_ps_psta_null(func: *const u8);
     #[cfg(not(host_hal_com_p2p_ps_test))]

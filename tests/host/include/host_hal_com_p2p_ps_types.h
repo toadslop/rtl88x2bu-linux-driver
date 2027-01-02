@@ -125,7 +125,7 @@ struct host_sta_info *rtw_get_stainfo(struct host_sta_priv *sp, u8 *mac);
 u8 rtw_hal_get_port(struct _adapter *a);
 struct host_dvobj *adapter_to_dvobj(struct _adapter *a);
 int rtw_halmac_p2pps(struct host_dvobj *d, PHAL_P2P_PS_PARA p);
-int rtw_mi_buddy_check_fwstate(struct _adapter *a, int s);
+u8 rtw_mi_buddy_check_fwstate(struct _adapter *a, int s);
 void _rtw_memset(void *p, int v, unsigned n);
 void _rtw_memcpy(void *d, const void *s, unsigned n);
 

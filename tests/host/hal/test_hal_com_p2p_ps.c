@@ -46,11 +46,18 @@ static const u8 GOLDEN_ENABLE_NOA1[sizeof(HAL_P2P_PS_PARA)] = {
 
 #define GOLDEN_OFFLOAD_ENABLE_NOA      1183u
 #define GOLDEN_OFFLOAD_ENABLE_CLIENT   769u
+#define GOLDEN_OFFLOAD_ENABLE_GO_OPP   771u
 #define GOLDEN_SCAN_OFFLOAD_SEED       0xBEEFu
 #define GOLDEN_OFFLOAD_ROLE_DISCOVERY  0x42u
 
 static const u8 GOLDEN_ENABLE_CLIENT_OPP[sizeof(HAL_P2P_PS_PARA)] = {
 	0x01, 0x03, 0x00, 0x09, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+
+static const u8 GOLDEN_ENABLE_GO_OPP[sizeof(HAL_P2P_PS_PARA)] = {
+	0x03, 0x03, 0x00, 0x09, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
@@ -141,6 +148,24 @@ static void run_enable_noa_body(const char *tag, u8 buddy_asoc)
 		   GOLDEN_OFFLOAD_ENABLE_NOA);
 }
 
+static void run_enable_go_opp_clear_stale(const char *tag)
+{
+	HAL_P2P_PS_PARA cap[4];
+	unsigned calls;
+
+	host_p2p_ps_reset();
+	host_p2p_ps_seed_offload(GOLDEN_OFFLOAD_ROLE_DISCOVERY);
+	host_p2p_ps_set_sta(1, 9);
+	host_p2p_ps_set_wdinfo(0, 1, 0, P2P_ROLE_GO, NULL, NULL, NULL, NULL);
+	rtw_set_p2p_ps_offload_cmd(host_p2p_ps_adapter(), P2P_PS_ENABLE);
+	copy_halmac_capture(&calls, cap);
+
+	expect_u32(tag, "halmac_calls", calls, 1);
+	expect_para_golden(tag, 0, &cap[0], GOLDEN_ENABLE_GO_OPP);
+	expect_u32(tag, "stored_offload", host_p2p_ps_offload_stored(),
+		   GOLDEN_OFFLOAD_ENABLE_GO_OPP);
+}
+
 static void run_enable_client_opp_clear_stale(const char *tag)
 {
 	HAL_P2P_PS_PARA cap[4];
@@ -193,6 +218,7 @@ int main(void)
 	run_disable_null_sta("disable_null_sta");
 	run_enable_noa_body("enable_noa_buddy_asoc", 1);
 	run_enable_noa_body("enable_noa_no_buddy_asoc", 0);
+	run_enable_go_opp_clear_stale("enable_go_opp_stale");
 	run_enable_client_opp_clear_stale("enable_client_opp_stale");
 	run_no_sta_early("no_sta_enable");
 	run_scan_early(P2P_PS_SCAN, "scan_early");

@@ -217,7 +217,7 @@ int rtw_halmac_p2pps(struct host_dvobj *d, PHAL_P2P_PS_PARA p)
 	return 0;
 }
 
-int rtw_mi_buddy_check_fwstate(struct _adapter *a, int s)
+u8 rtw_mi_buddy_check_fwstate(struct _adapter *a, int s)
 {
 	(void)a;
 	return (g_buddy_fwstate & (u32)s) ? 1 : 0;
