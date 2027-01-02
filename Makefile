@@ -3976,6 +3976,46 @@ $(RTW_CORE_OBJ): $(RTW_CORE_RLIB)
 # lives outside rust/ so the rust/%.o filter does not match itself.
 $(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): $(RTW_CORE_RLIB) $(RUST_GENERATED_CFGS)))
 
+# #2400 slice 1: the crypto primitives crate (rust/crates/crypto) — the first
+# multi-crate workspace build. Same mechanics as rtw-core: one rlib the Kbuild
+# units resolve via --extern, one extracted codegen object linked into the
+# module. The crate itself is built with --dep rtw_core=… so its modules can
+# use the shared domain types; it stays cfg-free (host_crypto_test/target_endian
+# only), so it needs no generated kernel cfgs yet.
+RTW_CRYPTO_DIR := rust-crypto
+RTW_CRYPTO_OBJ := $(obj)/$(RTW_CRYPTO_DIR)/rtw_crypto_kbuild.o
+RTW_CRYPTO_RLIB := $(obj)/$(RTW_CRYPTO_DIR)/librtw_crypto.rlib
+$(MODULE_NAME)-y += $(RTW_CRYPTO_DIR)/rtw_crypto_kbuild.o
+
+RTW_CRYPTO_KBUILD_RUSTFLAGS := $(KBUILD_RUSTFLAGS) $(KBUILD_RUSTFLAGS_MODULE) $(RUSTFLAGS_MODULE)
+RTW_CRYPTO_FLAGS_STAMP := $(obj)/$(RTW_CRYPTO_DIR)/.rtw_crypto_flags
+
+$(RTW_CRYPTO_FLAGS_STAMP): FORCE
+	$(Q)mkdir -p $(obj)/$(RTW_CRYPTO_DIR)
+	$(Q)printf '%s' 'RTW_CRYPTO_KBUILD_RUSTFLAGS=$(RTW_CRYPTO_KBUILD_RUSTFLAGS)' > $(obj)/$(RTW_CRYPTO_DIR)/.flags.tmp; \
+	if cmp -s $(obj)/$(RTW_CRYPTO_DIR)/.flags.tmp $@; then \
+		rm -f $(obj)/$(RTW_CRYPTO_DIR)/.flags.tmp; \
+	else \
+		mv $(obj)/$(RTW_CRYPTO_DIR)/.flags.tmp $@; \
+	fi
+
+$(RTW_CRYPTO_RLIB): $(src)/rust/crates/crypto/src/lib.rs \
+		$(src)/rust/crates/crypto/Cargo.toml \
+		$(src)/scripts/rust-core-build.sh \
+		$(RTW_CORE_RLIB) \
+		$(RTW_CRYPTO_FLAGS_STAMP)
+	$(Q)RTW_CRYPTO_KBUILD_RUSTFLAGS='$(RTW_CRYPTO_KBUILD_RUSTFLAGS)' \
+		$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		--out "$(obj)/$(RTW_CRYPTO_DIR)" --emit rlib \
+		--crate rtw_crypto --dep rtw_core=$(RTW_CORE_RLIB)
+
+$(RTW_CRYPTO_OBJ): $(RTW_CRYPTO_RLIB)
+	$(Q)$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		--out "$(obj)/$(RTW_CRYPTO_DIR)" --emit obj \
+		--crate rtw_crypto
+	$(Q)printf 'cmd_rtw_crypto_kbuild.o := scripts/rust-core-build.sh (generated; no SYMVER CRCs)\n' \
+		> $(obj)/$(RTW_CRYPTO_DIR)/.rtw_crypto_kbuild.o.cmd
+
 rustflags-y += @$(RUST_GENERATED_CFGS)
 endif
 
@@ -7116,7 +7156,8 @@ clean:
 	cd platform ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko
 	cd rust ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko *.rmeta 2>/dev/null || true
 	rm -fr rust-core
-	rm -fr rust/crates/core/build rust/crates/target
+	rm -fr rust-crypto
+	rm -fr rust/crates/core/build rust/crates/crypto/build rust/crates/target
 	rm -fr Module.symvers ; rm -fr Module.markers ; rm -fr modules.order
 	rm -fr *.mod.c *.mod *.o .*.cmd *.ko *~
 	rm -fr .tmp_versions

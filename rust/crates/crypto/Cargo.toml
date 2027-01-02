@@ -1,0 +1,25 @@
+[package]
+# Lib name `rtw_crypto`: kbuild links the crate's codegen object into
+# 88x2bu.ko and resolves it via `--extern rtw_crypto=…` (see the RTW_CRYPTO
+# block in the top-level Makefile). The directory is `crypto` to keep the
+# layout readable.
+name = "rtw-crypto"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0"
+publish = false
+description = "Driver-internal crypto primitives for the 88x2bu Rust units (AES modes, SHA-256, GCMP/CCMP, OS wrappers)"
+
+[lib]
+name = "rtw_crypto"
+path = "src/lib.rs"
+
+[lints.rust]
+# host_crypto_test will be passed by cargo tooling (rust/crates/.cargo/
+# config.toml, landing with the test scaffolding) and the host L2 harness,
+# never by the kernel build; declare it so -D warnings does not turn
+# unexpected_cfgs into an error.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(host_crypto_test)'] }
+
+[dependencies]
+rtw-core = { path = "../core" }
