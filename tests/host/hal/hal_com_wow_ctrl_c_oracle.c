@@ -4,7 +4,7 @@
 extern u8 rtw_rust_hal_com_wow_ctrl_is_jaguar2_or_3(struct _adapter *adapter);
 extern u8 rtw_rust_hal_com_read8(struct _adapter *adapter, u32 addr);
 extern u32 rtw_rust_hal_com_read32(struct _adapter *adapter, u32 addr);
-extern void rtw_rust_hal_com_wow_ctrl_msleep(u8 ms);
+extern void rtw_rust_hal_com_wow_ctrl_msleep(int ms);
 
 u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *adapter, u8 chk_type)
 {
