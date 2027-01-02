@@ -3902,20 +3902,31 @@ RTW_CORE_RLIB := $(obj)/$(RTW_CORE_DIR)/librtw_core.rlib
 rustflags-y += --extern rtw_core=$(RTW_CORE_RLIB)
 $(MODULE_NAME)-y += $(RTW_CORE_DIR)/rtw_core_kbuild.o
 
-$(RTW_CORE_OBJ): $(src)/rust/crates/core/src/lib.rs \
+# Kbuild-derived rustc flags for the core crate: the same base a module rust
+# unit compiles with, minus rustflags-y cfgs/@files (the crate stays cfg-free
+# by policy — see rust/crates/core/README.md). Exported so the build script
+# never hardcodes an arch/config flag snapshot.
+export RTW_CORE_KBUILD_RUSTFLAGS := $(KBUILD_RUSTFLAGS) $(KBUILD_RUSTFLAGS_MODULE) $(RUSTFLAGS_MODULE)
+
+$(RTW_CORE_RLIB): $(src)/rust/crates/core/src/lib.rs \
 		$(src)/rust/crates/core/src/types.rs \
 		$(src)/rust/crates/core/Cargo.toml \
 		$(src)/scripts/rust-core-build.sh
 	$(Q)mkdir -p $(obj)/$(RTW_CORE_DIR)
 	$(Q)$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
-		--out "$(obj)/$(RTW_CORE_DIR)"
+		--out "$(obj)/$(RTW_CORE_DIR)" --emit rlib
+
+$(RTW_CORE_OBJ): $(RTW_CORE_RLIB)
+	$(Q)$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		--out "$(obj)/$(RTW_CORE_DIR)" --emit obj
 	$(Q)printf 'cmd_rtw_core_kbuild.o := scripts/rust-core-build.sh (generated; no SYMVER CRCs)\n' \
 		> $(obj)/$(RTW_CORE_DIR)/.rtw_core_kbuild.o.cmd
 
-# Every rust Kbuild unit resolves --extern rtw_core=…, so the rlib/object must
-# exist before any of them compile. (rtw_core_kbuild.o lives outside rust/ so
-# the rust/%.o filter does not match itself.)
-$(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): | $(RTW_CORE_OBJ)))
+# Every rust Kbuild unit resolves --extern rtw_core=…, with a REAL (not
+# order-only) prerequisite on the rlib so a single `make` rebuilds the rlib
+# and its consumers together before the module link. (rtw_core_kbuild.o lives
+# outside rust/ so the rust/%.o filter does not match itself.)
+$(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): $(RTW_CORE_RLIB)))
 
 rustflags-y += @$(RUST_GENERATED_CFGS)
 endif
