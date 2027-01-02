@@ -1,0 +1,37 @@
+# actionlint on every workflow file: catches YAML syntax errors and GitHub
+# Actions schema/expression mistakes before a broken .github/workflows/** file
+# can disable a CI gate ("No jobs were run"). Lives in its own workflow because
+# an unparsable workflow file never runs at all — it cannot check itself.
+# See docs/contributing.md ("Required CI checks") and rust-lint.yml history
+# (broken by #1979 on 2026-11-13, silent until 2027-01-02).
+
+name: Workflow lint
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  workflows-lint:
+    name: workflows-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install actionlint (pinned)
+        run: |
+          curl -fsSL --retry 3 -o /tmp/actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          echo '023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  /tmp/actionlint.tar.gz' | sha256sum -c -
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+
+      - name: actionlint (all workflows)
+        run: /tmp/actionlint -color

@@ -362,7 +362,7 @@ CI workflows exist, but merges stay unblocked until a **repo admin** enables bra
 | Field | Value |
 |-------|-------|
 | **Protection on `master`** | **Not enabled** (verified 2026-11-07 via `gh api …/branches/master/protection` → 404) |
-| **Required checks when enabled** | `host-l2`, `module-l0`, `module-l1` ([T18](issues/test-18-branch-protection-enable.md)); add `rustfmt` + `module-l3` after [T19](issues/test-19-branch-protection-extended-checks.md) lands — see `scripts/admin/enable-branch-protection.sh` |
+| **Required checks when enabled** | `host-l2`, `module-l0`, `module-l1` ([T18](issues/test-18-branch-protection-enable.md)); add `rustfmt` + `module-l3` after [T19](issues/test-19-branch-protection-extended-checks.md) lands, plus `workflows-lint` (`actionlint` over `.github/workflows/**`) — see `scripts/admin/enable-branch-protection.sh` |
 | **L3 on pull requests** | Path-scoped via in-job skip ([T19](issues/test-19-branch-protection-extended-checks.md)); safe to require `module-l3` once that workflow ships |
 
 **Repo admin — one-shot enable (preferred):**

@@ -31,6 +31,7 @@ When branch protection is enabled, require these **check-run context strings** o
 | `module-l1` | [`.github/workflows/module-l1.yml`](../../.github/workflows/module-l1.yml) | Yes | Yes — skips heavy steps when out of scope |
 | `rustfmt` | [`.github/workflows/rust-lint.yml`](../../.github/workflows/rust-lint.yml) | Yes | Yes — `rustfmt` skipped when `rust/**` unchanged; status-constants step always runs |
 | `module-l3` | [`.github/workflows/module-l3.yml`](../../.github/workflows/module-l3.yml) | Yes | Yes — QEMU L3 skipped when init/USB/scaffold paths unchanged |
+| `workflows-lint` | [`.github/workflows/workflow-lint.yml`](../../.github/workflows/workflow-lint.yml) | Yes | Yes — `actionlint` over `.github/workflows/**`; keeps a syntax/schema error in any workflow file from silently disabling a CI gate (see the 2026-11-13 `rust-lint.yml` breakage) |
 
 **Post-merge on `master`:** `module-l3` also runs on `push` when driver/build paths change (backstop after merge).
 
