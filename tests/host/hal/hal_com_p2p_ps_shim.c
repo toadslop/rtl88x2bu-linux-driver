@@ -8,19 +8,26 @@ static struct host_adapter g_adapter;
 static struct host_sta_info g_sta;
 static unsigned g_halmac_calls, g_halmac_last_count;
 static HAL_P2P_PS_PARA g_halmac_last[4];
-static u8 g_hw_port = 3, g_buddy_asoc;
+static u8 g_hw_port = 3;
+static u32 g_buddy_fwstate;
 
 void host_p2p_ps_reset(void)
 {
 	memset(&g_adapter, 0, sizeof(g_adapter));
 	g_halmac_calls = g_halmac_last_count = 0;
 	g_hw_port = 3;
-	g_buddy_asoc = 0;
+	g_buddy_fwstate = 0;
 }
 
 struct _adapter *host_p2p_ps_adapter(void) { return (struct _adapter *)&g_adapter; }
 void host_p2p_ps_set_hw_port(u8 p) { g_hw_port = p; }
-void host_p2p_ps_set_buddy_asoc(u8 v) { g_buddy_asoc = v; }
+void host_p2p_ps_set_buddy_asoc(u8 v)
+{
+	if (v)
+		g_buddy_fwstate |= WIFI_ASOC_STATE;
+	else
+		g_buddy_fwstate &= ~WIFI_ASOC_STATE;
+}
 
 void host_p2p_ps_set_sta(u8 has_sta, u8 mac_id)
 {
@@ -100,8 +107,7 @@ int rtw_halmac_p2pps(struct host_dvobj *d, PHAL_P2P_PS_PARA p)
 int rtw_mi_buddy_check_fwstate(struct _adapter *a, int s)
 {
 	(void)a;
-	(void)s;
-	return g_buddy_asoc ? 1 : 0;
+	return (g_buddy_fwstate & (u32)s) ? 1 : 0;
 }
 
 void _rtw_memset(void *p, int v, unsigned n) { memset(p, v, n); }

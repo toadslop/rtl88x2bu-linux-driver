@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 typedef uint8_t u8;
+typedef uint16_t u16;
 typedef uint32_t u32;
 
 enum P2P_PS_STATE {
@@ -50,7 +51,7 @@ struct _adapter;
 
 void rtw_set_p2p_ps_offload_cmd(struct _adapter *adapter, u8 p2p_ps_state);
 
-#define WIFI_ASOC_STATE 0x00000008
+#define WIFI_ASOC_STATE 0x00000001
 #define ETH_ALEN 6
 #define WLAN_BSSID_EX_MAC_LEN ETH_ALEN
 
@@ -91,7 +92,7 @@ struct host_wdinfo {
 };
 
 struct host_hal_data {
-	u8 p2p_ps_offload;
+	u16 p2p_ps_offload;
 };
 
 struct host_dvobj {
