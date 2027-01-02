@@ -2855,10 +2855,17 @@ mod fw_dbg_h2c {
     not(host_hal_com_get_rsvd_page_test),
     not(host_hal_com_fw_rsvdpage_h2c_test),
     not(host_hal_com_fw_dbg_h2c_test),
+    not(host_hal_com_wow_ctrl_test),
 ))]
 mod wow_rxdma {
     #![allow(dead_code, non_snake_case, non_upper_case_globals)]
     include!("hal_com_wow_rxdma.rs");
+}
+
+#[cfg(all(config_wowlan, not(host_hal_com_wow_ctrl_test)))]
+mod wow_ctrl {
+    #![allow(dead_code, non_snake_case, non_upper_case_globals)]
+    include!("hal_com_wow_ctrl.rs");
 }
 
 #[cfg(all(

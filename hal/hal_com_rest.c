@@ -2124,93 +2124,44 @@ static u8 rtw_hal_enable_cpwm2(_adapter *adapter)
 #endif /* CONFIG_WOWLAN || CONFIG_AP_WOWLAN */
 
 #ifdef CONFIG_WOWLAN
-/*
- * rtw_hal_check_wow_ctrl
- * chk_type: _TRUE means to check enable, if 0x690 & bit1 (for 8051), WOW enable successful.
- *									If 0x1C7 == 0 (for 3081), WOW enable successful.
- *		     _FALSE means to check disable, if 0x690 & bit1 (for 8051), WOW disable fail.
- *									If 0x120 & bit16 || 0x284 & bit18 (for 3081), WOW disable fail.
- */
+
+u8 rtw_rust_hal_com_wow_ctrl_is_jaguar2_or_3(_adapter *adapter)
+{
+	return (IS_HARDWARE_TYPE_JAGUAR2(adapter) ||
+		IS_HARDWARE_TYPE_JAGUAR3(adapter)) ? 1 : 0;
+}
+
+void rtw_rust_hal_com_wow_ctrl_log_start(u8 tag, u8 val, u32 a, u32 b)
+{
+	if (tag == 0)
+		RTW_INFO("%s mstatus:0x%02x\n", "rtw_hal_check_wow_ctrl", val);
+	else if (tag == 1)
+		RTW_INFO("%s reason:0x%02x\n", "rtw_hal_check_wow_ctrl", val);
+	else
+		RTW_PRINT("%s REG_FE1IMR (reg120): 0x%x, REG_RXPKT_NUM(reg284): 0x%x\n",
+			  "rtw_hal_check_wow_ctrl", a, b);
+}
+
+void rtw_rust_hal_com_wow_ctrl_log_loop(u8 wide, u8 trycnt, u8 val, u32 a, u32 b)
+{
+	if (wide)
+		RTW_PRINT("Loop index: %d :0x%x, 0x%x\n", trycnt, a, b);
+	else
+		RTW_PRINT("Loop index: %d :0x%02x\n", trycnt, val);
+}
+
+void rtw_rust_hal_com_wow_ctrl_log_done(u8 chk_type, u8 res, u8 loops)
+{
+	RTW_PRINT("%s check_type: %d res: %d trycnt: %d\n",
+		  "rtw_hal_check_wow_ctrl", chk_type, res, loops);
+}
+
+extern u8 rtw_rust_hal_com_wow_check_ctrl(_adapter *adapter, u8 chk_type);
+
+/* rtw_hal_check_wow_ctrl — rust/hal_com_wow_ctrl.rs (W4-150) */
 static u8 rtw_hal_check_wow_ctrl(_adapter *adapter, u8 chk_type)
 {
-	u32 fe1_imr = 0xFF, rxpkt_num = 0xFF;
-	u8 mstatus = 0;
-	u8 reason = 0xFF;
-	u8 trycnt = 25;
-	u8 res = _FALSE;
-
-	if (IS_HARDWARE_TYPE_JAGUAR2(adapter) || IS_HARDWARE_TYPE_JAGUAR3(adapter)) {
-		if (chk_type) {
-			reason = rtw_read8(adapter, REG_WOWLAN_WAKE_REASON);
-			RTW_INFO("%s reason:0x%02x\n", __func__, reason);
-
-			while (reason && trycnt > 1) {
-				reason = rtw_read8(adapter, REG_WOWLAN_WAKE_REASON);
-				RTW_PRINT("Loop index: %d :0x%02x\n",
-					  trycnt, reason);
-				trycnt--;
-				rtw_msleep_os(20);
-			}
-			if (!reason)
-				res = _TRUE;
-			else
-				res = _FALSE;
-		} else {
-			/* Wait FW to cleare 0x120 bit16, 0x284 bit18 to 0 */
-			fe1_imr = rtw_read32(adapter, REG_FE1IMR); /* RxDone IMR for 3081 */
-			rxpkt_num = rtw_read32(adapter, REG_RXPKT_NUM); /* Release RXDMA */
-			RTW_PRINT("%s REG_FE1IMR (reg120): 0x%x, REG_RXPKT_NUM(reg284): 0x%x\n", __func__, fe1_imr, rxpkt_num);
-
-			while (((fe1_imr & BIT_FS_RXDONE_INT_EN) || (rxpkt_num & BIT_RW_RELEASE_EN)) && trycnt > 1) {
-				rtw_msleep_os(20);
-				fe1_imr = rtw_read32(adapter, REG_FE1IMR);
-				rxpkt_num = rtw_read32(adapter, REG_RXPKT_NUM);
-				RTW_PRINT("Loop index: %d :0x%x, 0x%x\n",
-					  trycnt, fe1_imr, rxpkt_num);
-				trycnt--;
-			}
-
-			if ((fe1_imr & BIT_FS_RXDONE_INT_EN) || (rxpkt_num & BIT_RW_RELEASE_EN))
-				res = _FALSE;
-			else
-				res = _TRUE;
-		}
-	} else {
-		mstatus = rtw_read8(adapter, REG_WOW_CTRL);
-		RTW_INFO("%s mstatus:0x%02x\n", __func__, mstatus);
-
-
-		if (chk_type) {
-			while (!(mstatus & BIT1) && trycnt > 1) {
-				mstatus = rtw_read8(adapter, REG_WOW_CTRL);
-				RTW_PRINT("Loop index: %d :0x%02x\n",
-					  trycnt, mstatus);
-				trycnt--;
-				rtw_msleep_os(20);
-			}
-			if (mstatus & BIT1)
-				res = _TRUE;
-			else
-				res = _FALSE;
-		} else {
-			while (mstatus & BIT1 && trycnt > 1) {
-				mstatus = rtw_read8(adapter, REG_WOW_CTRL);
-				RTW_PRINT("Loop index: %d :0x%02x\n",
-					  trycnt, mstatus);
-				trycnt--;
-				rtw_msleep_os(20);
-			}
-
-			if (mstatus & BIT1)
-				res = _FALSE;
-			else
-				res = _TRUE;
-		}
-	}
-
-	RTW_PRINT("%s check_type: %d res: %d trycnt: %d\n",
-		  __func__, chk_type, res, (25 - trycnt));
-	return res;
+	return rtw_rust_hal_com_wow_check_ctrl(adapter, chk_type);
 }
 
 #ifdef CONFIG_PNO_SUPPORT
