@@ -31,7 +31,9 @@ jobs:
     env:
       RUSTUP_TOOLCHAIN: 1.83.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          persist-credentials: false
 
       # Cheap and dependency-free, so it runs on every PR: _SUCCESS/_FAIL in a
       # Rust port are ABI shared with the remaining C call sites.
@@ -46,7 +48,7 @@ jobs:
       - name: Default build does not force optional HAL defines
         run: ./scripts/ci/test-no-forced-hal-defines.sh
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@15192bc058cc28a13dbf6cde61f19e18988b7af6 # v3.0.2
         id: filter
         with:
           filters: |
@@ -72,9 +74,11 @@ jobs:
     name: Rust cfg parity
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@15192bc058cc28a13dbf6cde61f19e18988b7af6 # v3.0.2
         id: filter
         with:
           filters: |
@@ -109,9 +113,11 @@ jobs:
     env:
       RUSTUP_TOOLCHAIN: 1.83.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@15192bc058cc28a13dbf6cde61f19e18988b7af6 # v3.0.2
         id: filter
         with:
           filters: |

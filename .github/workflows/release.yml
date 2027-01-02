@@ -19,7 +19,7 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   KERNEL_TAG: v6.12.9
@@ -33,13 +33,14 @@ jobs:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
           ref: master
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Log in to ghcr.io
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -52,7 +53,7 @@ jobs:
 
       - name: Build L0 image (fallback when ghcr tag is missing)
         if: steps.pull.outcome == 'failure'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.18.0
         with:
           context: .
           file: .github/docker/l0/Dockerfile
@@ -64,8 +65,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Bindgen freshness + L0 build and probe verify
+        env:
+          PULL_OUTCOME: ${{ steps.pull.outcome }}
         run: |
-          if [ "${{ steps.pull.outcome }}" = "success" ]; then
+          if [ "$PULL_OUTCOME" = "success" ]; then
             IMAGE="${L0_IMAGE}"
           else
             IMAGE="rtl88x2bu-l0:ci"
@@ -76,11 +79,14 @@ jobs:
   release:
     needs: verify-l0
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
           ref: master
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Skip when this commit was already released
         id: skip
@@ -108,7 +114,7 @@ jobs:
 
       - name: Upload tarball artifact
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dkms-tarball
           path: ${{ steps.pkg.outputs.tarball }}
@@ -120,10 +126,14 @@ jobs:
           steps.skip.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PKG_TAG: ${{ steps.pkg.outputs.tag }}
+          PKG_VER: ${{ steps.pkg.outputs.version }}
+          PKG_TARBALL: ${{ steps.pkg.outputs.tarball }}
+          REPO_SLUG: ${{ github.repository }}
         run: |
-          TAG="${{ steps.pkg.outputs.tag }}"
-          VER="${{ steps.pkg.outputs.version }}"
-          TARBALL="${{ steps.pkg.outputs.tarball }}"
+          TAG="${PKG_TAG}"
+          VER="${PKG_VER}"
+          TARBALL="${PKG_TARBALL}"
           SHA="$(git rev-parse HEAD)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists — skipping create."
@@ -137,7 +147,7 @@ jobs:
           Weekly DKMS source release for commit \`${SHA}\` (tip of \`master\`).
 
           - **Artifact:** \`$(basename "$TARBALL")\`
-          - **Requires:** \`CONFIG_RUST=y\` kernel headers; see [dev-environment.md](https://github.com/${{ github.repository }}/blob/master/docs/rust-migration/dev-environment.md)
+          - **Requires:** \`CONFIG_RUST=y\` kernel headers; see [dev-environment.md](https://github.com/${REPO_SLUG}/blob/master/docs/rust-migration/dev-environment.md)
           - **Packaging:** [docs/release.md](https://github.com/${{ github.repository }}/blob/master/docs/release.md)
           - **Hardware smoke:** [docs/smoke-test.md](https://github.com/${{ github.repository }}/blob/master/docs/smoke-test.md)
 

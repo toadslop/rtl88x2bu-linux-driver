@@ -73,9 +73,11 @@ jobs:
     env:
       RUSTUP_TOOLCHAIN: 1.83.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@15192bc058cc28a13dbf6cde61f19e18988b7af6 # v3.0.2
         id: filter
         with:
           filters: |
@@ -341,4 +343,3 @@ jobs:
       - name: Host rtw_debug sec_cam dump parity (L2)
         if: steps.filter.outputs.l2 == 'true'
         run: make -C tests/host/debug test
-
