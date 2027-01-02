@@ -2949,6 +2949,16 @@ endif
 ifneq ($(_rust_cfg_fw_offload_param_init),)
 rustflags-y += --cfg config_fw_offload_param_init
 endif
+_rust_cfg_dbg_fw_debug_msg_pkt :=
+ifneq ($(filter -DDBG_FW_DEBUG_MSG_PKT,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+_rust_cfg_dbg_fw_debug_msg_pkt := y
+endif
+ifneq ($(shell grep -Eq '^\s*#\s*define\s+DBG_FW_DEBUG_MSG_PKT\b' $(src)/include/autoconf.h 2>/dev/null && echo y),)
+_rust_cfg_dbg_fw_debug_msg_pkt := y
+endif
+ifneq ($(_rust_cfg_dbg_fw_debug_msg_pkt),)
+rustflags-y += --cfg dbg_fw_debug_msg_pkt
+endif
 _rust_cfg_wow_keep_alive_pattern :=
 ifneq ($(filter -DCONFIG_WOW_KEEP_ALIVE_PATTERN,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
 _rust_cfg_wow_keep_alive_pattern := y
@@ -5391,6 +5401,11 @@ HAL_COM_L1_PS_RSVD := $(if $(_rust_cfg_fw_multi_port_l1),tests/host/hal/hal_com_
 HAL_COM_L1_RCR_REF := tests/host/hal/hal_com_rcr_l1_ref.o
 HAL_COM_L1_TSF_IFACE_REF := tests/host/hal/hal_com_tsf_l1_ref.o
 HAL_COM_L1_FW_AOAC_RSVD_REF := tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.o
+_rust_cfg_dbg_fw_debug_msg_pkt_l1 := $(_rust_cfg_dbg_fw_debug_msg_pkt)
+ifneq ($(filter -DDBG_FW_DEBUG_MSG_PKT,$(USER_EXTRA_CFLAGS)),)
+_rust_cfg_dbg_fw_debug_msg_pkt_l1 := y
+endif
+HAL_COM_L1_FW_DBG_H2C_REF := $(if $(_rust_cfg_dbg_fw_debug_msg_pkt_l1),tests/host/hal/hal_com_fw_dbg_h2c_l1_ref.o,)
 # W4-135: HALMAC BSSID setter kernel swap (HALMAC profile).
 _rust_cfg_hal_com_halmac_identity_l1 :=
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+RTW_HALMAC' $(src)/include/autoconf.h 2>/dev/null && echo y),)
@@ -5520,6 +5535,9 @@ endif
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.o \
 		tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.c
+	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
+		-o tests/host/hal/hal_com_fw_dbg_h2c_l1_ref.o \
+		tests/host/hal/hal_com_fw_dbg_h2c_l1_ref.c
 ifneq ($(_rust_cfg_gpio_wakeup_l1),)
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_gpio_wakeup_l1_ref.o \
@@ -5597,6 +5615,7 @@ endif
 		$(HAL_COM_L1_TSF_RESET_REF) \
 		$(HAL_COM_L1_P2P_PS_REF) \
 		$(HAL_COM_L1_FW_AOAC_RSVD_REF) \
+		$(HAL_COM_L1_FW_DBG_H2C_REF) \
 		$(HAL_COM_L1_TX_ACLT_SET_REF) \
 		$(HAL_COM_L1_RCR_REF) \
 		$(HAL_COM_L1_TSF_IFACE_REF) \
@@ -5628,6 +5647,18 @@ rust-check-symbols-hal-com-p2p-ps: rust-objects-hal-com-p2p-ps-l1
 		USER_EXTRA_CFLAGS='$(_hal_com_l1_p2p_ps_cflags)' rust-objects-hal-com-c
 	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
 		ALLOWLIST=docs/rust-migration/scripts/hal_com_p2p_ps_l1.allow ALLOW_VACUOUS=1
+
+# W4-148: L1 when DBG_FW_DEBUG_MSG_PKT is enabled.
+rust-objects-hal-com-fw-dbg-h2c-l1:
+	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-hal-com-fw-dbg-h2c-l1"; exit 1; }
+	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) \
+		CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		USER_EXTRA_CFLAGS=-DDBG_FW_DEBUG_MSG_PKT rust/hal_com.o
+rust-check-symbols-hal-com-fw-dbg-h2c: rust-objects-hal-com-c rust-objects-hal-com-fw-dbg-h2c-l1
+	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		USER_EXTRA_CFLAGS=-DDBG_FW_DEBUG_MSG_PKT rust-objects-hal-com-c
+	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
+		ALLOWLIST=docs/rust-migration/scripts/hal_com.allow ALLOW_VACUOUS=1
 
 # W4-10: HALMAC network/beacon ctrl mappers vs rust/hal_halmac.o.
 rust-objects-hal-halmac:

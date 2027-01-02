@@ -1965,25 +1965,21 @@ void rtw_rust_hal_com_fw_aoac_store_aoac_rpt(_adapter *adapter, u8 v)
 }
 #endif /* CONFIG_WOWLAN */
 
+/* rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd — rust/hal_com_fw_dbg_h2c.rs (W4-148) */
+
 #ifdef DBG_FW_DEBUG_MSG_PKT
-void rtw_hal_set_fw_dbg_msg_pkt_rsvd_page_cmd(PADAPTER padapter, PRSVDPAGE_LOC rsvdpageloc)
+#ifndef HOST_HAL_COM_FW_DBG_H2C_TEST
+u8 rtw_rust_hal_com_fw_dbg_msg_pkt_loc(PRSVDPAGE_LOC rsvdpageloc)
 {
-	struct	hal_ops *pHalFunc = &padapter->hal_func;
-	u8	u1H2C_fw_dbg_msg_pkt_parm[H2C_FW_DBG_MSG_PKT_LEN] = {0};
-	u8	ret = 0;
-
-
-	RTW_INFO("RsvdPageLoc: loc_fw_dbg_msg_pkt =%d\n", rsvdpageloc->loc_fw_dbg_msg_pkt);
-
-	SET_H2CCMD_FW_DBG_MSG_PKT_EN(u1H2C_fw_dbg_msg_pkt_parm, 1);
-	SET_H2CCMD_RSVDPAGE_LOC_FW_DBG_MSG_PKT(u1H2C_fw_dbg_msg_pkt_parm, rsvdpageloc->loc_fw_dbg_msg_pkt);
-	ret = rtw_hal_fill_h2c_cmd(padapter,
-				   H2C_FW_DBG_MSG_PKT,
-				   H2C_FW_DBG_MSG_PKT_LEN,
-				   u1H2C_fw_dbg_msg_pkt_parm);
-
+	return rsvdpageloc->loc_fw_dbg_msg_pkt;
 }
-#endif /*DBG_FW_DEBUG_MSG_PKT*/
+
+void rtw_rust_hal_com_log_fw_dbg_msg_pkt_loc(u8 loc)
+{
+	RTW_INFO("RsvdPageLoc: loc_fw_dbg_msg_pkt =%d\n", loc);
+}
+#endif /* !HOST_HAL_COM_FW_DBG_H2C_TEST */
+#endif /* DBG_FW_DEBUG_MSG_PKT */
 
 /* rtw_hal_get_rsvd_page — rust/hal_com_rsvd_page.rs (W4-121); non-HALMAC bit-bang remains in hal_com.c */
 
