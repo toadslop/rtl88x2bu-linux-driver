@@ -391,6 +391,7 @@ After [T18](issues/test-18-branch-protection-enable.md) enablement, update the *
 | `module-l1` | PRs touching `rust/**`, `Makefile`, symbol scripts |
 | `rustfmt` | Every PR — full rustfmt when `rust/**` changes; status-constants always |
 | `module-l3` | Init/USB/scaffold, `Makefile`, `verify-ko-probes.sh`, `rust/bindings/**` — in-job skip otherwise |
+| `workflows-lint` | Every PR — cheap `actionlint` scan over `.github/workflows/**` (no skip step) |
 
 5. **Do not require** `Publish L0 CI image / build-and-push` — it runs only when Docker or kernel-pin files change.
 6. **CodeQL** (if enabled via GitHub Advanced Security) is optional; it is not an in-repo required workflow.
@@ -399,11 +400,11 @@ Optional team preferences: dismiss stale pull request approvals, require linear 
 
 ### Path-scoped PR checks (T10)
 
-On **pull requests**, L0/L1/L2, `rustfmt`, and `module-l3` workflows always trigger (no workflow-level `paths:` on `pull_request` for those jobs). Each job uses [`dorny/paths-filter`](https://github.com/dorny/paths-filter) to decide whether to run the full gate or a no-op skip step. Out-of-scope PRs (e.g. docs-only) report **Success** on every required check context instead of staying **Waiting for status to be reported** ([GitHub troubleshooting docs](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
+On **pull requests**, L0/L1/L2, `rustfmt`, `module-l3`, and `workflows-lint` workflows always trigger (no workflow-level `paths:` on `pull_request` for those jobs). Each job uses [`dorny/paths-filter`](https://github.com/dorny/paths-filter) to decide whether to run the full gate or a no-op skip step; `workflows-lint` is cheap enough to run its full `actionlint` scan on every PR. Out-of-scope PRs (e.g. docs-only) report **Success** on every required check context instead of staying **Waiting for status to be reported** ([GitHub troubleshooting docs](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
 
 **Push to `master`** still uses workflow-level `paths:` filters so post-merge CI skips unrelated commits.
 
-Admins can require all five PR check contexts without an admin bypass for docs-only PRs.
+Admins can require all six PR check contexts without an admin bypass for docs-only PRs.
 
 ### Fork pull requests
 

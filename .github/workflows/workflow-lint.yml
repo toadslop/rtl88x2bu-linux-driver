@@ -12,9 +12,10 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/**'
+  # No workflow-level `paths:` on pull_request: this context is required by
+  # branch protection (T10 contract), so it must report on every PR. The scan
+  # is cheap (~seconds) and runs the full check — no in-job skip needed.
   pull_request:
-    paths:
-      - '.github/workflows/**'
 
 permissions:
   contents: read
