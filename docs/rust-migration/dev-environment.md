@@ -375,7 +375,7 @@ chmod +x scripts/admin/enable-branch-protection.sh
 ./scripts/admin/verify-branch-protection.sh
 ```
 
-After [T18](issues/test-18-branch-protection-enable.md) enablement, update the **Status** table and close #1795. After [T19](issues/test-19-branch-protection-extended-checks.md) merges, re-run the same scripts to add `rustfmt`, `module-l3`, `workflows-lint`, and `zizmor` (the script arrays already carry all six contexts), then close #1796 — see [#2393](https://github.com/toadslop/rtl88x2bu-linux-driver/issues/2393) for the enforcement follow-up. Cursor automation tokens cannot call the branch protection API (HTTP 403); the script is for maintainer use only.
+After [T18](issues/test-18-branch-protection-enable.md) enablement, update the **Status** table and close #1795. After [T19](issues/test-19-branch-protection-extended-checks.md) merges, re-run the same scripts to add `rustfmt`, `module-l3`, `workflows-lint`, and `zizmor` (the script arrays already carry all seven contexts), then close #1796 — see [#2393](https://github.com/toadslop/rtl88x2bu-linux-driver/issues/2393) for the enforcement follow-up. Cursor automation tokens cannot call the branch protection API (HTTP 403); the script is for maintainer use only.
 
 ### Settings (repo admin)
 
