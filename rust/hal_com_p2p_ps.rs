@@ -144,24 +144,15 @@ fn p2p_ps_offload_inner(adapter: *mut c_void, p2p_ps_state: U8) {
                 bit_set(&mut p2p_ps_para.bits0, 4, (i & 1) != 0);
                 bit_set(&mut p2p_ps_para.bits0, 3, true);
                 bit_set(&mut p2p_ps_para.bits0, 7, false);
-                #[cfg(any(
-                    config_p2p_ps_noa_use_macid_sleep,
-                    host_hal_com_p2p_ps_noa_macid_sleep
-                ))]
+                #[cfg(any(config_p2p_ps_noa_use_macid_sleep, host_hal_com_p2p_ps_noa_macid_sleep))]
                 {
                     #[cfg(any(config_concurrent_mode, host_hal_com_p2p_ps_concurrent))]
                     {
-                        if unsafe {
-                            rtw_mi_buddy_check_fwstate(adapter, WIFI_ASOC_STATE)
-                        } != 0
-                        {
+                        if unsafe { rtw_mi_buddy_check_fwstate(adapter, WIFI_ASOC_STATE) } != 0 {
                             bit_set(&mut p2p_ps_para.bits0, 7, true);
                         }
                     }
-                    #[cfg(not(any(
-                        config_concurrent_mode,
-                        host_hal_com_p2p_ps_concurrent
-                    )))]
+                    #[cfg(not(any(config_concurrent_mode, host_hal_com_p2p_ps_concurrent)))]
                     {
                         bit_set(&mut p2p_ps_para.bits0, 7, true);
                     }
