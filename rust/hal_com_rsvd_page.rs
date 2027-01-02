@@ -144,10 +144,7 @@ pub extern "C" fn rtw_hal_get_rsvd_page(
     #[cfg(any(config_rtw_halmac, host_hal_com_get_rsvd_page_test))]
     {
         let dvobj = adapter_to_dvobj(adapter);
-        if unsafe {
-            rtw_halmac_dump_fifo(dvobj, HAL_FIFO_SEL_RSVD_PAGE, addr, size, buffer)
-        } < 0
-        {
+        if unsafe { rtw_halmac_dump_fifo(dvobj, HAL_FIFO_SEL_RSVD_PAGE, addr, size, buffer) } < 0 {
             rst = _FALSE;
         } else {
             rst = _TRUE;

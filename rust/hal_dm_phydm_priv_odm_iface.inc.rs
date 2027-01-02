@@ -93,12 +93,7 @@ pub extern "C" fn rtw_rust_hal_dm_init_odm_cominfo_regulation_dfs(adapter: *mut 
         if phydm.is_null() {
             return;
         }
-        rtw_hal_set_odm_var(
-            adapter,
-            HAL_ODM_REGULATION,
-            core::ptr::null_mut(),
-            _TRUE,
-        );
+        rtw_hal_set_odm_var(adapter, HAL_ODM_REGULATION, core::ptr::null_mut(), _TRUE);
         rtw_rust_hal_dm_hook_dfs_master(adapter, phydm);
     }
 }

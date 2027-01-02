@@ -50,11 +50,7 @@ extern "C" {
         macid_end: U8,
     );
     #[cfg(not(host_hal_com_fw_media_status_test))]
-    fn rtw_rust_hal_com_fw_media_status_chip_post(
-        adapter: *mut c_void,
-        opmode: Bool,
-        macid: U8,
-    );
+    fn rtw_rust_hal_com_fw_media_status_chip_post(adapter: *mut c_void, opmode: Bool, macid: U8);
 }
 
 #[no_mangle]
@@ -88,9 +84,7 @@ pub extern "C" fn rtw_hal_set_FwMediaStatusRpt_cmd(
 
     #[cfg(not(host_hal_com_fw_media_status_test))]
     unsafe {
-        rtw_rust_hal_com_fw_media_status_dtp_pre(
-            adapter, opmode, macid_ind, macid, macid_end,
-        );
+        rtw_rust_hal_com_fw_media_status_dtp_pre(adapter, opmode, macid_ind, macid, macid_end);
     }
 
     let ret = unsafe {
@@ -152,9 +146,7 @@ pub extern "C" fn rtw_hal_set_FwMediaStatusRpt_single_cmd(
     role: U8,
     macid: U8,
 ) -> S32 {
-    rtw_hal_set_FwMediaStatusRpt_cmd(
-        adapter, opmode, miracast, miracast_sink, role, macid, 0, 0,
-    )
+    rtw_hal_set_FwMediaStatusRpt_cmd(adapter, opmode, miracast, miracast_sink, role, macid, 0, 0)
 }
 
 #[no_mangle]
@@ -168,6 +160,13 @@ pub extern "C" fn rtw_hal_set_FwMediaStatusRpt_range_cmd(
     macid_end: U8,
 ) -> S32 {
     rtw_hal_set_FwMediaStatusRpt_cmd(
-        adapter, opmode, miracast, miracast_sink, role, macid, 1, macid_end,
+        adapter,
+        opmode,
+        miracast,
+        miracast_sink,
+        role,
+        macid,
+        1,
+        macid_end,
     )
 }

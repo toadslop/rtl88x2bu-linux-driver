@@ -34,14 +34,7 @@ fn h2c_reset_tsf(adapter: *mut c_void, reset_port: U8) -> S32 {
         [0x0u8, 0x1]
     };
     let mut payload = buf;
-    unsafe {
-        rtw_hal_fill_h2c_cmd(
-            adapter,
-            H2C_RESET_TSF,
-            2,
-            payload.as_mut_ptr(),
-        )
-    }
+    unsafe { rtw_hal_fill_h2c_cmd(adapter, H2C_RESET_TSF, 2, payload.as_mut_ptr()) }
 }
 
 #[cfg(any(config_tsf_reset_offload, host_hal_com_tsf_reset_test))]

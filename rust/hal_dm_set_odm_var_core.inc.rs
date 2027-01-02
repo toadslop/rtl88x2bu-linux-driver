@@ -73,11 +73,7 @@ pub extern "C" fn SetHalODMVar(
                 if b_set != 0 {
                     rtw_rust_hal_dm_log_set_sta(mac_id);
                     rtw_rust_hal_dm_sta_set_dm_ctrl(psta, STA_DM_CTRL_ACTIVE);
-                    phydm_cmn_sta_info_hook(
-                        podmpriv,
-                        mac_id,
-                        rtw_rust_hal_dm_sta_cmn_ptr(psta),
-                    );
+                    phydm_cmn_sta_info_hook(podmpriv, mac_id, rtw_rust_hal_dm_sta_cmn_ptr(psta));
                 } else {
                     rtw_rust_hal_dm_log_clean_sta(mac_id);
                     rtw_rust_hal_dm_sta_set_dm_ctrl(psta, 0);

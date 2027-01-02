@@ -9,7 +9,6 @@
     non_upper_case_globals,
     unused_unsafe
 )]
-
 #![cfg(host_hal_dm_cfg_phy_para_test)]
 
 include!("hal_dm_cfg_phy_para.inc.rs");

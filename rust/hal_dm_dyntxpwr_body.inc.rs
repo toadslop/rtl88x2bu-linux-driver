@@ -1,11 +1,7 @@
 const RTL8822B: u8 = 10;
 
 #[no_mangle]
-pub unsafe extern "C" fn rtw_phydm_fill_desc_dpt(
-    dm: *mut c_void,
-    desc: *mut u8,
-    dpt_lv: u8,
-) {
+pub unsafe extern "C" fn rtw_phydm_fill_desc_dpt(dm: *mut c_void, desc: *mut u8, dpt_lv: u8) {
     if dm.is_null() {
         return;
     }
@@ -23,11 +19,7 @@ pub unsafe extern "C" fn rtw_phydm_fill_desc_dpt(
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn rtw_phydm_set_dyntxpwr(
-    adapter: *mut c_void,
-    desc: *mut u8,
-    mac_id: u8,
-) {
+pub unsafe extern "C" fn rtw_phydm_set_dyntxpwr(adapter: *mut c_void, desc: *mut u8, mac_id: u8) {
     if adapter.is_null() {
         return;
     }

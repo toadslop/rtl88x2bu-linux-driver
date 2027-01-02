@@ -26,12 +26,7 @@ unsafe extern "C" {
 }
 
 #[no_mangle]
-pub extern "C" fn rtw_hal_iqk_test(
-    adapter: *mut c_void,
-    recovery: U8,
-    clear: U8,
-    segment: U8,
-) {
+pub extern "C" fn rtw_hal_iqk_test(adapter: *mut c_void, recovery: U8, clear: U8, segment: U8) {
     unsafe {
         let p_dm_odm = rtw_rust_hal_dm_adapter_to_phydm(adapter);
 

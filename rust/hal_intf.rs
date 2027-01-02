@@ -25,7 +25,9 @@
     host_hal_intf_trx_test,
     host_hal_intf_rf_nss_test,
     host_hal_intf_chip_odm_test,
-    host_hal_intf_chip_rftype_test, host_hal_intf_rfpath_test, host_hal_intf_trxnss_test
+    host_hal_intf_chip_rftype_test,
+    host_hal_intf_rfpath_test,
+    host_hal_intf_trxnss_test
 )))]
 use core::ffi::{c_char, c_void};
 
@@ -33,7 +35,9 @@ use core::ffi::{c_char, c_void};
     host_hal_intf_trx_test,
     host_hal_intf_rf_nss_test,
     host_hal_intf_chip_odm_test,
-    host_hal_intf_chip_rftype_test, host_hal_intf_rfpath_test, host_hal_intf_trxnss_test
+    host_hal_intf_chip_rftype_test,
+    host_hal_intf_rfpath_test,
+    host_hal_intf_trxnss_test
 ))]
 use std::os::raw::c_char;
 
@@ -77,7 +81,9 @@ struct RtwHalIntfTrxFields {
     host_hal_intf_trx_test,
     host_hal_intf_rf_nss_test,
     host_hal_intf_chip_odm_test,
-    host_hal_intf_chip_rftype_test, host_hal_intf_rfpath_test, host_hal_intf_trxnss_test
+    host_hal_intf_chip_rftype_test,
+    host_hal_intf_rfpath_test,
+    host_hal_intf_trxnss_test
 ))]
 fn rf_type_to_rfpath_str_local(rf_type: U8) -> &'static [u8] {
     static RF_TBL: [&[u8]; RF_TYPE_MAX] = [
@@ -95,7 +101,9 @@ fn rf_type_to_rfpath_str_local(rf_type: U8) -> &'static [u8] {
     host_hal_intf_trx_test,
     host_hal_intf_rf_nss_test,
     host_hal_intf_chip_odm_test,
-    host_hal_intf_chip_rftype_test, host_hal_intf_rfpath_test, host_hal_intf_trxnss_test
+    host_hal_intf_chip_rftype_test,
+    host_hal_intf_rfpath_test,
+    host_hal_intf_trxnss_test
 )))]
 fn rf_type_to_rfpath_str_local(rf_type: U8) -> &'static [u8] {
     extern "C" {
@@ -652,9 +660,8 @@ fn rfpath_init_common_from_in(in_: &HostHalRfpathInitIn, out: &mut HostHalRfpath
     }
     trx_path_bmp = restricted;
 
-    let rf_type = unsafe {
-        trx_bmp_to_rf_type((trx_path_bmp & 0xF0) >> 4, trx_path_bmp & 0x0F) as U8
-    };
+    let rf_type =
+        unsafe { trx_bmp_to_rf_type((trx_path_bmp & 0xF0) >> 4, trx_path_bmp & 0x0F) as U8 };
     let num_paths = rtw_max_u8(tx_path_num, rx_path_num);
     let mut max_tx_cnt = in_.hal_spec_max_tx_cnt;
     max_tx_cnt = rtw_min_u8(max_tx_cnt, tx_path_num);
@@ -683,9 +690,7 @@ pub extern "C" fn host_hal_rfpath_init_common(
 }
 
 // Keep in sync with `core/rtw_rf_rest.c` `_rf_type_to_rf_rx_cnt`.
-const _RF_TYPE_TO_RF_RX_CNT: [U8; RF_TYPE_MAX] = [
-    1, 2, 2, 3, 4, 3, 4, 4, 3, 2, 1, 2, 1, 1, 4, 3,
-];
+const _RF_TYPE_TO_RF_RX_CNT: [U8; RF_TYPE_MAX] = [1, 2, 2, 3, 4, 3, 4, 4, 3, 2, 1, 2, 1, 1, 4, 3];
 
 fn rf_type_to_rf_rx_cnt_local(rf_type: U8) -> U8 {
     if (rf_type as usize) < RF_TYPE_MAX {
@@ -808,7 +813,9 @@ pub extern "C" fn host_chip_rftype_to_hal_rftype(cv_rf_type: U8, limit: U8) -> i
     host_hal_intf_trx_test,
     host_hal_intf_rf_nss_test,
     host_hal_intf_chip_odm_test,
-    host_hal_intf_chip_rftype_test, host_hal_intf_rfpath_test, host_hal_intf_trxnss_test
+    host_hal_intf_chip_rftype_test,
+    host_hal_intf_rfpath_test,
+    host_hal_intf_trxnss_test
 )))]
 #[no_mangle]
 pub static _chip_type_to_odm_ic_type: [U32; MAX_CHIP_TYPE + 1] = CHIP_TYPE_TO_ODM_IC_TYPE;
@@ -817,7 +824,9 @@ pub static _chip_type_to_odm_ic_type: [U32; MAX_CHIP_TYPE + 1] = CHIP_TYPE_TO_OD
     host_hal_intf_trx_test,
     host_hal_intf_rf_nss_test,
     host_hal_intf_chip_odm_test,
-    host_hal_intf_chip_rftype_test, host_hal_intf_rfpath_test, host_hal_intf_trxnss_test
+    host_hal_intf_chip_rftype_test,
+    host_hal_intf_rfpath_test,
+    host_hal_intf_trxnss_test
 )))]
 mod kernel {
     use super::*;
@@ -887,11 +896,8 @@ mod kernel {
         fn rtw_rust_hal_intf_set_rx_tsf_addr_filter_config(adapter: *mut c_void, v: U8);
         fn rtw_rust_init_is_primary(adapter: *mut c_void) -> U8;
         fn rtw_rust_hal_intf_get_fwstate(adapter: *mut c_void) -> i32;
-        fn rtw_rust_hal_intf_setopmode_cmd(
-            adapter: *mut c_void,
-            networktype: i32,
-            flags: U8,
-        ) -> U8;
+        fn rtw_rust_hal_intf_setopmode_cmd(adapter: *mut c_void, networktype: i32, flags: U8)
+            -> U8;
         fn rtw_rust_hal_intf_call_enable_interrupt(adapter: *mut c_void);
         fn rtw_rust_hal_intf_call_disable_interrupt(adapter: *mut c_void);
         fn rtw_rust_hal_intf_call_check_ips_status(
@@ -957,11 +963,8 @@ mod kernel {
         ) -> i32;
         fn rtw_rust_hal_intf_call_xmit(adapter: *mut c_void, pxmitframe: *mut c_void) -> i32;
         fn rtw_rust_hal_intf_mgnt_xmit(adapter: *mut c_void, pmgntframe: *mut c_void) -> i32;
-        fn rtw_rust_hal_intf_call_set_hwreg(
-            adapter: *mut c_void,
-            variable: U8,
-            val: *mut U8,
-        ) -> U8;
+        fn rtw_rust_hal_intf_call_set_hwreg(adapter: *mut c_void, variable: U8, val: *mut U8)
+            -> U8;
         fn rtw_rust_hal_intf_call_get_hwreg(adapter: *mut c_void, variable: U8, val: *mut U8);
         fn rtw_rust_hal_intf_call_set_def_var(
             adapter: *mut c_void,
@@ -1084,11 +1087,7 @@ mod kernel {
             max_tx_cnt: U8,
         );
         fn rtw_rust_hal_intf_rfpath_err_reg(adapter: *mut c_void, spec_bmp: U8, reg_bmp: U8);
-        fn rtw_rust_hal_intf_rfpath_err_eeprom(
-            adapter: *mut c_void,
-            spec_bmp: U8,
-            eeprom_bmp: U8,
-        );
+        fn rtw_rust_hal_intf_rfpath_err_eeprom(adapter: *mut c_void, spec_bmp: U8, eeprom_bmp: U8);
         fn rtw_rust_hal_intf_rfpath_err_restrict(
             adapter: *mut c_void,
             trx_path_bmp: U8,
@@ -1445,11 +1444,7 @@ mod kernel {
         rst
     }
 
-    #[cfg(any(
-        host_hal_intf_fw_mem_clear_int_test,
-        config_wowlan,
-        config_ap_wowlan
-    ))]
+    #[cfg(any(host_hal_intf_fw_mem_clear_int_test, config_wowlan, config_ap_wowlan))]
     #[no_mangle]
     pub extern "C" fn rtw_hal_clear_interrupt(adapter: *mut c_void) {
         #[cfg(any(config_sdio_hci, config_gspi_hci))]
@@ -1503,9 +1498,7 @@ mod kernel {
         max_waiting_ms: U32,
         bndy_cnt: U32,
     ) -> i32 {
-        unsafe {
-            rtw_rust_hal_intf_call_iol_cmd(adapter, xmit_frame, max_waiting_ms, bndy_cnt)
-        }
+        unsafe { rtw_rust_hal_intf_call_iol_cmd(adapter, xmit_frame, max_waiting_ms, bndy_cnt) }
     }
 
     #[cfg(config_xmit_thread_mode)]
@@ -1682,9 +1675,7 @@ mod kernel {
         reg_addr: U32,
         bit_mask: U32,
     ) -> U32 {
-        unsafe {
-            rtw_rust_hal_intf_read_rfreg(adapter, e_rf_path as U8, reg_addr, bit_mask)
-        }
+        unsafe { rtw_rust_hal_intf_read_rfreg(adapter, e_rf_path as U8, reg_addr, bit_mask) }
     }
 
     #[no_mangle]

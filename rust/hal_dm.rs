@@ -97,7 +97,7 @@ pub extern "C" fn rtw_rust_hal_dm_init_odm_board_type(
         host_hal_dm_dump_sta_traffic_test,
         host_hal_dm_odm_iface_test,
         host_hal_dm_init_odm_mid_test,
-    host_hal_dm_init_odm_cominfo_tail_test,
+        host_hal_dm_init_odm_cominfo_tail_test,
         host_hal_dm_init_odm_cominfo_tail_test,
         host_hal_dm_init_odm_cominfo_tail_test,
     ))
@@ -182,7 +182,7 @@ mod odm_endian_hooks {
         host_hal_dm_dump_sta_traffic_test,
         host_hal_dm_odm_iface_test,
         host_hal_dm_init_odm_mid_test,
-    host_hal_dm_init_odm_cominfo_tail_test,
+        host_hal_dm_init_odm_cominfo_tail_test,
         host_hal_dm_init_odm_cominfo_tail_test,
     ))
 ))]
@@ -644,7 +644,7 @@ mod dump_sta_info {
         host_hal_dm_dump_sta_traffic_test,
         host_hal_dm_odm_iface_test,
         host_hal_dm_init_odm_mid_test,
-    host_hal_dm_init_odm_cominfo_tail_test,
+        host_hal_dm_init_odm_cominfo_tail_test,
         host_hal_dm_init_odm_cominfo_tail_test,
     ))
 ))]
@@ -661,7 +661,7 @@ mod dump_sta_traffic {
         host_hal_dm_dump_sta_traffic_test,
         host_hal_dm_odm_iface_test,
         host_hal_dm_init_odm_mid_test,
-    host_hal_dm_init_odm_cominfo_tail_test,
+        host_hal_dm_init_odm_cominfo_tail_test,
         host_hal_dm_init_odm_cominfo_tail_test,
     ))
 ))]
@@ -683,7 +683,7 @@ mod phydm_priv_odm_iface {
     host_hal_dm_min_rssi_phy_cnt_test,
     host_hal_dm_phydm_iqk_trigger_dbg_test,
     host_hal_dm_dbg_rf_cal_test,
-        host_hal_dm_dyn_soml_test,
+    host_hal_dm_dyn_soml_test,
     host_hal_dm_phydm_read_efuse_trim_test,
 )))]
 mod fw_offload_caps {
@@ -700,7 +700,7 @@ mod fw_offload_caps {
         host_hal_dm_dump_sta_traffic_test,
         host_hal_dm_odm_iface_test,
         host_hal_dm_init_odm_mid_test,
-    host_hal_dm_init_odm_cominfo_tail_test,
+        host_hal_dm_init_odm_cominfo_tail_test,
         host_hal_dm_init_odm_cominfo_tail_test,
     ))
 ))]
@@ -738,12 +738,12 @@ mod init_odm_cominfo_tail {
     host_hal_dm_min_rssi_phy_cnt_test,
     host_hal_dm_set_odm_var_core_test,
     host_hal_dm_get_odm_var_test,
-        host_hal_dm_phydm_rrsr_test,
-        host_hal_dm_phydm_crystal_cap_test,
-        host_hal_dm_phydm_iqk_trigger_dbg_test,
-        host_hal_dm_dbg_rf_cal_test,
-        host_hal_dm_dyn_soml_test,
-        host_hal_dm_phydm_read_efuse_trim_test,
+    host_hal_dm_phydm_rrsr_test,
+    host_hal_dm_phydm_crystal_cap_test,
+    host_hal_dm_phydm_iqk_trigger_dbg_test,
+    host_hal_dm_dbg_rf_cal_test,
+    host_hal_dm_dyn_soml_test,
+    host_hal_dm_phydm_read_efuse_trim_test,
 )))]
 mod phydm_ops {
     include!("hal_dm_phydm_ops.inc.rs");
@@ -886,13 +886,13 @@ mod set_odm_var_core {
 
 #[cfg(any(
     host_hal_dm_get_odm_var_test,
-        host_hal_dm_phydm_rrsr_test,
-        host_hal_dm_phydm_crystal_cap_test,
-        host_hal_dm_phydm_iqk_trigger_dbg_test,
-        host_hal_dm_runtime_trx_path_test,
-        host_hal_dm_dbg_rf_cal_test,
-        host_hal_dm_dyn_soml_test,
-        host_hal_dm_phydm_read_efuse_trim_test,
+    host_hal_dm_phydm_rrsr_test,
+    host_hal_dm_phydm_crystal_cap_test,
+    host_hal_dm_phydm_iqk_trigger_dbg_test,
+    host_hal_dm_runtime_trx_path_test,
+    host_hal_dm_dbg_rf_cal_test,
+    host_hal_dm_dyn_soml_test,
+    host_hal_dm_phydm_read_efuse_trim_test,
     not(any(
         host_hal_dm_board_type_test,
         host_hal_dm_odm_endian_hooks_test,
@@ -948,10 +948,10 @@ mod phydm_rrsr {
 
 #[cfg(any(
     host_hal_dm_phydm_crystal_cap_test,
-        host_hal_dm_runtime_trx_path_test,
-        host_hal_dm_dbg_rf_cal_test,
-        host_hal_dm_dyn_soml_test,
-        host_hal_dm_phydm_read_efuse_trim_test,
+    host_hal_dm_runtime_trx_path_test,
+    host_hal_dm_dbg_rf_cal_test,
+    host_hal_dm_dyn_soml_test,
+    host_hal_dm_phydm_read_efuse_trim_test,
     not(any(
         host_hal_dm_board_type_test,
         host_hal_dm_odm_endian_hooks_test,
@@ -1073,7 +1073,7 @@ mod phydm_ra_registed {
 
 #[cfg(any(
     host_hal_dm_dbg_rf_cal_test,
-        host_hal_dm_phydm_read_efuse_trim_test,
+    host_hal_dm_phydm_read_efuse_trim_test,
     all(
         config_dbg_rf_cal,
         not(any(

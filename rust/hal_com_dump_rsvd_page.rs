@@ -240,11 +240,7 @@ fn dump_sel(sel: *mut c_void, hexdata: *const U8, hexdatalen: i32) {
     }
 }
 
-#[cfg(any(
-    config_rtw_debug,
-    config_proc_debug,
-    host_hal_com_dump_rsvd_fifo_test
-))]
+#[cfg(any(config_rtw_debug, config_proc_debug, host_hal_com_dump_rsvd_fifo_test))]
 #[no_mangle]
 pub extern "C" fn rtw_dump_rsvd_page(
     sel: *mut c_void,
@@ -273,7 +269,13 @@ pub extern "C" fn rtw_dump_rsvd_page(
         return;
     }
     unsafe {
-        rtw_hal_get_rsvd_page(adapter, page_offset as U32, page_num as U32, buffer, buf_size);
+        rtw_hal_get_rsvd_page(
+            adapter,
+            page_offset as U32,
+            page_num as U32,
+            buffer,
+            buf_size,
+        );
         dump_sel(sel, buffer, buf_size as i32);
         free_buf(buffer.cast(), buf_size);
     }
@@ -284,14 +286,7 @@ fn rnd4(x: U32) -> U32 {
     ((x >> 2) + if x & 3 == 0 { 0 } else { 1 }) << 2
 }
 
-const FIFO_SEL_STR: &[&[u8]; 6] = &[
-    b"TX",
-    b"RX",
-    b"RSVD_PAGE",
-    b"REPORT",
-    b"LLT",
-    b"RXBUF_FW",
-];
+const FIFO_SEL_STR: &[&[u8]; 6] = &[b"TX", b"RX", b"RSVD_PAGE", b"REPORT", b"LLT", b"RXBUF_FW"];
 
 #[cfg(any(config_support_fifo_dump, host_hal_com_dump_rsvd_fifo_test))]
 #[no_mangle]
@@ -358,4 +353,3 @@ pub extern "C" fn rtw_dump_fifo(
     }
     print_line(sel, b"==========================\n");
 }
-
