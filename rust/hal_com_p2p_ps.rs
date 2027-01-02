@@ -14,6 +14,7 @@ const P2P_PS_SCAN_DONE: U8 = 3;
 const P2P_ROLE_GO: U8 = 3;
 const WIFI_ASOC_STATE: S32 = 0x00000001;
 const P2P_PS_OFFLOAD_STORED_BYTES: usize = 2;
+static P2P_PS_FN: &[u8] = b"rtw_set_p2p_ps_offload_cmd\0";
 
 #[repr(C)]
 pub struct HalP2pPsPara {
@@ -57,6 +58,14 @@ extern "C" {
     fn rtw_rust_hal_com_adapter_to_dvobj(adapter: *mut c_void) -> *mut c_void;
     fn rtw_halmac_p2pps(dvobj: *mut c_void, pp2p_ps_para: *mut HalP2pPsPara) -> S32;
     fn rtw_mi_buddy_check_fwstate(adapter: *mut c_void, state: S32) -> S32;
+    #[cfg(not(host_hal_com_p2p_ps_test))]
+    fn rtw_rust_hal_com_log_p2p_ps_psta_null(func: *const u8);
+    #[cfg(not(host_hal_com_p2p_ps_test))]
+    fn rtw_rust_hal_com_log_p2p_ps_disable();
+    #[cfg(not(host_hal_com_p2p_ps_test))]
+    fn rtw_rust_hal_com_log_p2p_ps_enable();
+    #[cfg(not(host_hal_com_p2p_ps_test))]
+    fn rtw_rust_hal_com_log_p2p_ps_halmac_fail(func: *const u8);
 }
 
 #[cfg(all(config_p2p_ps, config_rtw_halmac, not(host_hal_com_p2p_ps_test)))]
@@ -93,14 +102,26 @@ fn p2p_ps_offload_inner(adapter: *mut c_void, p2p_ps_state: U8) {
     if !psta.is_null() {
         p2p_ps_para.p2p_macid = unsafe { rtw_rust_hal_com_p2p_ps_sta_macid(psta) };
     } else if p2p_ps_state != P2P_PS_DISABLE {
+        #[cfg(not(host_hal_com_p2p_ps_test))]
+        unsafe {
+            rtw_rust_hal_com_log_p2p_ps_psta_null(P2P_PS_FN.as_ptr());
+        }
         return;
     }
 
     match p2p_ps_state {
         P2P_PS_DISABLE => {
+            #[cfg(not(host_hal_com_p2p_ps_test))]
+            unsafe {
+                rtw_rust_hal_com_log_p2p_ps_disable();
+            }
             p2p_ps_para = unsafe { core::mem::zeroed() };
         }
         P2P_PS_ENABLE => {
+            #[cfg(not(host_hal_com_p2p_ps_test))]
+            unsafe {
+                rtw_rust_hal_com_log_p2p_ps_enable();
+            }
             let ct = unsafe { rtw_rust_hal_com_p2p_ps_wd_ctwindow(wd) };
             if ct > 0 {
                 bit_set(&mut p2p_ps_para.bits0, 2, true);
@@ -113,7 +134,10 @@ fn p2p_ps_offload_inner(adapter: *mut c_void, p2p_ps_state: U8) {
                 if unsafe { rtw_rust_hal_com_p2p_ps_wd_role(wd) } == P2P_ROLE_GO {
                     bit_set(&mut p2p_ps_para.bits0, 1, true);
                     bit_set(&mut p2p_ps_para.bits0, 5, false);
+                } else {
+                    bit_set(&mut p2p_ps_para.bits0, 1, false);
                 }
+                bit_set(&mut p2p_ps_para.bits0, 6, false);
             }
             let mut i: U8 = 0;
             while i < noa_num {
@@ -151,7 +175,13 @@ fn p2p_ps_offload_inner(adapter: *mut c_void, p2p_ps_state: U8) {
                 p2p_ps_para.noa_count_para =
                     unsafe { rtw_rust_hal_com_p2p_ps_wd_noa_count(wd, i) } as U32;
                 let dvobj = unsafe { rtw_rust_hal_com_adapter_to_dvobj(adapter) };
-                unsafe { rtw_halmac_p2pps(dvobj, &mut p2p_ps_para) };
+                let status = unsafe { rtw_halmac_p2pps(dvobj, &mut p2p_ps_para) };
+                if status == -1 {
+                    #[cfg(not(host_hal_com_p2p_ps_test))]
+                    unsafe {
+                        rtw_rust_hal_com_log_p2p_ps_halmac_fail(P2P_PS_FN.as_ptr());
+                    }
+                }
                 i = i.wrapping_add(1);
             }
         }
@@ -161,7 +191,13 @@ fn p2p_ps_offload_inner(adapter: *mut c_void, p2p_ps_state: U8) {
 
     if p2p_ps_state != P2P_PS_ENABLE || !para_noa_en(&p2p_ps_para) {
         let dvobj = unsafe { rtw_rust_hal_com_adapter_to_dvobj(adapter) };
-        unsafe { rtw_halmac_p2pps(dvobj, &mut p2p_ps_para) };
+        let status = unsafe { rtw_halmac_p2pps(dvobj, &mut p2p_ps_para) };
+        if status == -1 {
+            #[cfg(not(host_hal_com_p2p_ps_test))]
+            unsafe {
+                rtw_rust_hal_com_log_p2p_ps_halmac_fail(P2P_PS_FN.as_ptr());
+            }
+        }
     }
 
     if !hal_byte.is_null() {

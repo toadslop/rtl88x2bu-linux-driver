@@ -1634,6 +1634,26 @@ exit :
 
 #ifdef CONFIG_P2P_PS
 #ifdef RTW_HALMAC
+void rtw_rust_hal_com_log_p2p_ps_psta_null(const char *func)
+{
+	RTW_ERR("%s , psta was NULL\n", func);
+}
+
+void rtw_rust_hal_com_log_p2p_ps_disable(void)
+{
+	RTW_INFO("P2P_PS_DISABLE\n");
+}
+
+void rtw_rust_hal_com_log_p2p_ps_enable(void)
+{
+	RTW_INFO("P2P_PS_ENABLE\n");
+}
+
+void rtw_rust_hal_com_log_p2p_ps_halmac_fail(const char *func)
+{
+	RTW_ERR("%s , rtw_halmac_p2pps fail\n", func);
+}
+
 void rtw_set_p2p_ps_offload_cmd(_adapter *adapter, u8 p2p_ps_state)
 {
 	PHAL_DATA_TYPE hal = GET_HAL_DATA(adapter);
