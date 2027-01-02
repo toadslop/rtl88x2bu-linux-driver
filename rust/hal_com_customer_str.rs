@@ -111,7 +111,9 @@ pub extern "C" fn rtw_hal_customer_str_read(adapter: *mut c_void, cs: *mut U8) -
     verify_customer_str_submit_ctx_slot_once();
     let dvobj = unsafe { rtw_rust_hal_com_adapter_to_dvobj(adapter) };
     let mutex = unsafe { rtw_rust_hal_com_customer_str_mutex(dvobj) };
-    let mut sctx = SubmitCtxSlot { bytes: [0; RTW_RUST_HAL_COM_SUBMIT_CTX_SLOT_SIZE] };
+    let mut sctx = SubmitCtxSlot {
+        bytes: [0; RTW_RUST_HAL_COM_SUBMIT_CTX_SLOT_SIZE],
+    };
     let mut ret = SUCCESS;
 
     unsafe { rtw_rust_hal_com_enter_critical_mutex(mutex) };
@@ -151,9 +153,7 @@ pub extern "C" fn rtw_hal_customer_str_read(adapter: *mut c_void, cs: *mut U8) -
 
     unsafe { rtw_rust_hal_com_enter_critical_mutex(mutex) };
     unsafe { rtw_rust_hal_com_customer_str_sctx_set(dvobj, core::ptr::null_mut()) };
-    if unsafe { rtw_rust_hal_com_sctx_status(sctx_ptr) }
-        == RTW_SCTX_DONE_SUCCESS
-    {
+    if unsafe { rtw_rust_hal_com_sctx_status(sctx_ptr) } == RTW_SCTX_DONE_SUCCESS {
         unsafe {
             _rtw_memcpy(
                 cs as *mut c_void,
@@ -252,7 +252,9 @@ pub extern "C" fn rtw_hal_customer_str_write(adapter: *mut c_void, cs: *const U8
     verify_customer_str_submit_ctx_slot_once();
     let dvobj = unsafe { rtw_rust_hal_com_adapter_to_dvobj(adapter) };
     let mutex = unsafe { rtw_rust_hal_com_customer_str_mutex(dvobj) };
-    let mut sctx = SubmitCtxSlot { bytes: [0; RTW_RUST_HAL_COM_SUBMIT_CTX_SLOT_SIZE] };
+    let mut sctx = SubmitCtxSlot {
+        bytes: [0; RTW_RUST_HAL_COM_SUBMIT_CTX_SLOT_SIZE],
+    };
     let mut ret = SUCCESS;
 
     unsafe { rtw_rust_hal_com_enter_critical_mutex(mutex) };
@@ -304,9 +306,7 @@ pub extern "C" fn rtw_hal_customer_str_write(adapter: *mut c_void, cs: *const U8
 
     unsafe { rtw_rust_hal_com_enter_critical_mutex(mutex) };
     unsafe { rtw_rust_hal_com_customer_str_sctx_set(dvobj, core::ptr::null_mut()) };
-    if unsafe { rtw_rust_hal_com_sctx_status(sctx_ptr) }
-        == RTW_SCTX_DONE_SUCCESS
-    {
+    if unsafe { rtw_rust_hal_com_sctx_status(sctx_ptr) } == RTW_SCTX_DONE_SUCCESS {
         if unsafe {
             _rtw_memcmp(
                 cs as *const c_void,

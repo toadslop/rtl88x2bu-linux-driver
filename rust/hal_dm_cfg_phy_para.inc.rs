@@ -132,13 +132,15 @@ pub extern "C" fn rtw_phydm_cfg_phy_para(
     {
         let mut para = RtwPhyParameter {
             cmd: 0,
-            data: RtwPhyParaData { mac: MacReg {
-                value: 0,
-                msk: 0,
-                offset: 0,
-                msk_en: 0,
-                size: 0,
-            } },
+            data: RtwPhyParaData {
+                mac: MacReg {
+                    value: 0,
+                    msk: 0,
+                    offset: 0,
+                    msk_en: 0,
+                    size: 0,
+                },
+            },
         };
 
         match config_type {

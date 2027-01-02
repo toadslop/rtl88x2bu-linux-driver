@@ -64,7 +64,12 @@ extern "C" {
         entry_id: U8,
         mac_addr: *mut U8,
     );
-    fn rtw_rust_hal_com_mbid_cache_init(adapter: *mut c_void, dvobj: *mut c_void, idx: U8, mac: *mut U8);
+    fn rtw_rust_hal_com_mbid_cache_init(
+        adapter: *mut c_void,
+        dvobj: *mut c_void,
+        idx: U8,
+        mac: *mut U8,
+    );
     fn rtw_rust_hal_com_mbid_cache_clr(dvobj: *mut c_void, idx: U8);
     fn rtw_rust_hal_com_warn_on(condition: i32);
     fn _rtw_memcmp(dst: *const c_void, src: *const c_void, sz: u32) -> i32;
@@ -127,7 +132,12 @@ extern "C" {
         entry_id: U8,
         mac_addr: *mut U8,
     );
-    fn rtw_rust_hal_com_mbid_cache_init(adapter: *mut c_void, dvobj: *mut c_void, idx: U8, mac: *mut U8);
+    fn rtw_rust_hal_com_mbid_cache_init(
+        adapter: *mut c_void,
+        dvobj: *mut c_void,
+        idx: U8,
+        mac: *mut U8,
+    );
     fn rtw_rust_hal_com_mbid_cache_clr(dvobj: *mut c_void, idx: U8);
     fn rtw_rust_hal_com_warn_on(condition: i32);
     fn _rtw_memcmp(dst: *const c_void, src: *const c_void, sz: u32) -> i32;
@@ -190,11 +200,7 @@ fn search_by_mac(adapter: *mut c_void, mac_addr: *mut U8) -> U8 {
         }
     }
     unsafe {
-        rtw_rust_hal_com_mbid_log_mac_search(
-            MBID_MAC_SEARCH.as_ptr().cast(),
-            mac_addr,
-            cam_id,
-        );
+        rtw_rust_hal_com_mbid_log_mac_search(MBID_MAC_SEARCH.as_ptr().cast(), mac_addr, cam_id);
     }
     cam_id
 }
@@ -602,10 +608,8 @@ fn write_mbssid_cam_inner(adapter: *mut c_void, cam_addr: U8, mac: *mut U8) {
         let m3 = *mac.add(3);
         let m4 = *mac.add(4);
         let m5 = *mac.add(5);
-        cam_val[0] = (u32::from(m3) << 24)
-            | (u32::from(m2) << 16)
-            | (u32::from(m1) << 8)
-            | u32::from(m0);
+        cam_val[0] =
+            (u32::from(m3) << 24) | (u32::from(m2) << 16) | (u32::from(m1) << 8) | u32::from(m0);
         cam_val[1] = ((u32::from(cam_addr) & MBIDCAM_ADDR_MASK) << MBIDCAM_ADDR_SHIFT)
             | (u32::from(m5) << 8)
             | u32::from(m4);

@@ -68,7 +68,10 @@ unsafe extern "C" {
 
     fn rtw_rust_hal_dm_adapter_to_phydm(adapter: *mut c_void) -> *mut DmStruct;
 
-    fn rtw_rust_hal_dm_init_odm_mid_init_vals(adapter: *mut c_void, out: *mut RtwHalDmInitOdmMidInit);
+    fn rtw_rust_hal_dm_init_odm_mid_init_vals(
+        adapter: *mut c_void,
+        out: *mut RtwHalDmInitOdmMidInit,
+    );
     fn rtw_rust_hal_dm_init_odm_mid_hook_phydm_ability(adapter: *mut c_void) -> *mut u32;
     fn rtw_rust_hal_dm_init_odm_mid_hook_adaptivity_en(adapter: *mut c_void) -> *mut U8;
     fn rtw_odm_adaptivity_needed(adapter: *mut c_void) -> U8;
@@ -92,8 +95,16 @@ fn init_odm_values(phydm: *mut DmStruct, init: &RtwHalDmInitOdmMidInit) {
             ODM_CMNINFO_REGRFKFREEENABLE,
             init.reg_pwr_trim_enable as U64,
         );
-        odm_cmn_info_init(phydm, ODM_CMNINFO_RFKFREEENABLE, init.rf_kfree_enable as U64);
-        odm_cmn_info_init(phydm, ODM_CMNINFO_RF_ANTENNA_TYPE, init.trx_ant_div_type as U64);
+        odm_cmn_info_init(
+            phydm,
+            ODM_CMNINFO_RFKFREEENABLE,
+            init.rf_kfree_enable as U64,
+        );
+        odm_cmn_info_init(
+            phydm,
+            ODM_CMNINFO_RF_ANTENNA_TYPE,
+            init.trx_ant_div_type as U64,
+        );
         odm_cmn_info_init(phydm, ODM_CMNINFO_BE_FIX_TX_ANT, init.b_fix_tx_ant as U64);
         odm_cmn_info_init(
             phydm,
@@ -130,16 +141,8 @@ fn init_adaptivity(phydm: *mut DmStruct, adapter: *mut c_void, init: &RtwHalDmIn
         if !adapt_en.is_null() {
             odm_cmn_info_hook(phydm, ODM_CMNINFO_ADAPTIVITY, adapt_en);
         }
-        let carrier_sense = if init.adaptivity_mode != 0 {
-            TRUE
-        } else {
-            0
-        };
-        phydm_adaptivity_info_init(
-            phydm,
-            PHYDM_ADAPINFO_CARRIER_SENSE_ENABLE,
-            carrier_sense,
-        );
+        let carrier_sense = if init.adaptivity_mode != 0 { TRUE } else { 0 };
+        phydm_adaptivity_info_init(phydm, PHYDM_ADAPINFO_CARRIER_SENSE_ENABLE, carrier_sense);
         phydm_adaptivity_info_init(
             phydm,
             PHYDM_ADAPINFO_TH_L2H_INI,

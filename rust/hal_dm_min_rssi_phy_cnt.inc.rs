@@ -112,7 +112,5 @@ pub extern "C" fn rtw_phydm_get_phy_cnt(adapter: *mut c_void, cnt: U32) -> U32 {
         x if x == CRC32_ERROR_CCK => PHYDM_INFO_CRC32_ERROR_CCK,
         _ => return 0,
     };
-    unsafe {
-        phydm_cmn_info_query(rtw_rust_hal_dm_adapter_to_phydm(adapter), info)
-    }
+    unsafe { phydm_cmn_info_query(rtw_rust_hal_dm_adapter_to_phydm(adapter), info) }
 }

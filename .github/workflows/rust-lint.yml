@@ -84,7 +84,7 @@ jobs:
               - 'scripts/rust_cfgs.sh'
               - 'scripts/rust_cfgs.d/**'
               - 'scripts/ci/check-rust-cfg-parity.sh'
-      - 'scripts/ci/rust-cfg-default.golden'
+              - 'scripts/ci/rust-cfg-default.golden'
               - '.github/workflows/rust-lint.yml'
 
       - name: Out of scope — skip cfg parity

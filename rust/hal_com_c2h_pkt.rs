@@ -81,7 +81,11 @@ fn log_exit(
     len: U16,
     extra_log: bool,
 ) {
-    let result = if ret == SUCCESS as S32 { b"ok\0" } else { b"fail\0" };
+    let result = if ret == SUCCESS as S32 {
+        b"ok\0"
+    } else {
+        b"fail\0"
+    };
     if extra_log || ret != SUCCESS as S32 || dbg > 0 {
         unsafe {
             rtw_rust_hal_com_log_c2h_pkt_status(
@@ -108,8 +112,15 @@ fn pre_hdl(adapter: *mut c_void, buf: *mut U8, len: U16) {
     let mut plen = 0u8;
     let mut payload = core::ptr::null_mut();
     let ok = unsafe {
-        rtw_hal_c2h_pkt_hdr_parse(adapter, buf, len, &mut id, &mut seq, &mut plen, &mut payload)
-            == SUCCESS
+        rtw_hal_c2h_pkt_hdr_parse(
+            adapter,
+            buf,
+            len,
+            &mut id,
+            &mut seq,
+            &mut plen,
+            &mut payload,
+        ) == SUCCESS
     };
     if !ok {
         unsafe { rtw_rust_hal_com_err_c2h_pkt_parse(FN_PRE.as_ptr(), buf as *mut c_void, len) };
@@ -145,8 +156,15 @@ fn pkt_hdl(adapter: *mut c_void, buf: *mut U8, len: U16) {
     let mut plen = 0u8;
     let mut payload = core::ptr::null_mut();
     let ok = unsafe {
-        rtw_hal_c2h_pkt_hdr_parse(adapter, buf, len, &mut id, &mut seq, &mut plen, &mut payload)
-            == SUCCESS
+        rtw_hal_c2h_pkt_hdr_parse(
+            adapter,
+            buf,
+            len,
+            &mut id,
+            &mut seq,
+            &mut plen,
+            &mut payload,
+        ) == SUCCESS
     };
     if !ok {
         unsafe { rtw_rust_hal_com_err_c2h_pkt_parse(FN_HDL.as_ptr(), buf as *mut c_void, len) };

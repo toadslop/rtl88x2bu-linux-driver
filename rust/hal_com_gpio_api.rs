@@ -43,22 +43,10 @@ extern "C" {
     fn rtw_rust_hal_com_read8(adapter: *mut c_void, addr: U32) -> U8;
     fn rtw_rust_hal_com_write8(adapter: *mut c_void, addr: U32, val: U8);
     fn rtw_rust_hal_com_gpio_api_log_get_rf_pwrstate(adapter: *mut c_void);
-    fn rtw_rust_hal_com_gpio_api_log_get_done(
-        func: *const u8,
-        direction: U8,
-        value: U8,
-    );
-    fn rtw_rust_hal_com_gpio_api_log_set_output(
-        func: *const u8,
-        gpio_num: U8,
-        is_high: U8,
-    );
+    fn rtw_rust_hal_com_gpio_api_log_get_done(func: *const u8, direction: U8, value: U8);
+    fn rtw_rust_hal_com_gpio_api_log_set_output(func: *const u8, gpio_num: U8, is_high: U8);
     fn rtw_rust_hal_com_gpio_api_log_set_input(func: *const u8);
-    fn rtw_rust_hal_com_gpio_api_log_config(
-        func: *const u8,
-        gpio_num: U8,
-        is_output: U8,
-    );
+    fn rtw_rust_hal_com_gpio_api_log_config(func: *const u8, gpio_num: U8, is_output: U8);
 }
 
 #[cfg(host_hal_com_gpio_api_test)]
@@ -164,7 +152,11 @@ pub extern "C" fn rtw_hal_get_gpio(adapter: *mut c_void, gpio_num: U8) -> U8 {
 
 #[cfg(any(config_gpio_api, host_hal_com_gpio_api_test))]
 #[no_mangle]
-pub extern "C" fn rtw_hal_set_gpio_output_value(adapter: *mut c_void, gpio_num: U8, is_high: U8) -> i32 {
+pub extern "C" fn rtw_hal_set_gpio_output_value(
+    adapter: *mut c_void,
+    gpio_num: U8,
+    is_high: U8,
+) -> i32 {
     let mut res: U8 = 0xff;
     let (_, gpio_pin_output_val, gpio_pin_output_en, gpio_num_to_set) = gpio_regs(gpio_num);
 

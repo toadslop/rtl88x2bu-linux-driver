@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0
 // Host staticlib wrapper for W4-135 HALMAC identity L2.
 
-#![allow(dead_code, non_snake_case, non_camel_case_types, non_upper_case_globals)]
+#![allow(
+    dead_code,
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals
+)]
 
 #[repr(C)]
 struct HostAdapter {
@@ -11,7 +16,9 @@ struct HostAdapter {
 }
 
 #[no_mangle]
-pub extern "C" fn host_halmac_identity_adapter_to_dvobj(adapter: *mut core::ffi::c_void) -> *mut core::ffi::c_void {
+pub extern "C" fn host_halmac_identity_adapter_to_dvobj(
+    adapter: *mut core::ffi::c_void,
+) -> *mut core::ffi::c_void {
     unsafe { (*(adapter as *mut HostAdapter)).dvobj }
 }
 

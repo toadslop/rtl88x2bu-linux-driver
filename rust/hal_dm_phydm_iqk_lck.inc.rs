@@ -43,11 +43,7 @@ unsafe fn iqk_segment_path(p_dm_odm: *mut DmStruct) {
         }
         #[cfg(not(any(CONFIG_RTL8822C, CONFIG_RTL8814B, CONFIG_RTL8723F)))]
         {
-            halrf_cmn_info_set(
-                p_dm_odm.cast(),
-                HALRF_CMNINFO_IQK_SEGMENT,
-                segment as U64,
-            );
+            halrf_cmn_info_set(p_dm_odm.cast(), HALRF_CMNINFO_IQK_SEGMENT, segment as U64);
             halrf_segment_iqk_trigger(p_dm_odm.cast(), clear, segment);
         }
     }

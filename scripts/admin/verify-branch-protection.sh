@@ -11,6 +11,7 @@ EXPECTED=(
 	module-l1
 	rustfmt
 	module-l3
+	workflows-lint
 )
 
 if ! command -v gh >/dev/null 2>&1; then

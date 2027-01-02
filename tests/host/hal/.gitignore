@@ -55,6 +55,8 @@ test_hal_com_ps_rsvd
 test_hal_com_ps_rsvd_rust
 librust_hal_com_ps_rsvd.a
 test_hal_com_p2p_ps
+test_hal_com_p2p_ps_rust
+librust_hal_com_p2p_ps.a
 test_hal_com_fw_aoac_rsvd
 test_hal_com_fw_aoac_rsvd_rust
 librust_hal_com_fw_aoac_rsvd.a

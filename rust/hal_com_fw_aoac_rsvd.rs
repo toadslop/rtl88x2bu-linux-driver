@@ -203,10 +203,7 @@ fn aoac_assoc_path(adapter: *mut c_void, loc: AoacLocFields) {
 
 #[cfg(any(config_wowlan, host_hal_com_fw_aoac_rsvd_test))]
 #[no_mangle]
-pub extern "C" fn rtw_hal_set_FwAoacRsvdPage_cmd(
-    padapter: *mut c_void,
-    rsvdpageloc: *mut c_void,
-) {
+pub extern "C" fn rtw_hal_set_FwAoacRsvdPage_cmd(padapter: *mut c_void, rsvdpageloc: *mut c_void) {
     let loc = read_loc(rsvdpageloc);
 
     #[cfg(all(not(host_hal_com_fw_aoac_rsvd_test), config_wowlan))]

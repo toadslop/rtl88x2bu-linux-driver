@@ -71,12 +71,7 @@ pub extern "C" fn rtw_hal_set_bssid(adapter: *mut c_void, val: *mut U8) {
     unsafe { rtw_halmac_set_bssid(dvobj, hw_port as i32, val) };
     #[cfg(not(host_hal_com_halmac_identity_test))]
     unsafe {
-        rtw_rust_hal_com_log_set_bssid(
-            adapter,
-            c"rtw_hal_set_bssid".as_ptr(),
-            hw_port,
-            val,
-        );
+        rtw_rust_hal_com_log_set_bssid(adapter, c"rtw_hal_set_bssid".as_ptr(), hw_port, val);
     }
 }
 
