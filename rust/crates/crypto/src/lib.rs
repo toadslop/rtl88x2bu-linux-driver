@@ -19,3 +19,22 @@
 // rust/crates/.cargo/config.toml in the test-scaffolding PR) and the host
 // stubs use `std::os::raw`.
 #![cfg_attr(not(host_crypto_test), no_std)]
+// Grandfathered lints: the moved Kbuild units predate the workspace and were
+// only ever compiled with the per-file advisory clippy allowlist (T20,
+// scripts/ci/clippy-check.sh). Tighten per unit in follow-up PRs; do not
+// blanket-extend this list to new code.
+#![allow(
+    dead_code,
+    improper_ctypes,
+    missing_docs,
+    non_camel_case_types,
+    non_snake_case,
+    non_upper_case_globals,
+    unreachable_pub,
+    clippy::needless_range_loop,
+    clippy::not_unsafe_ptr_arg_deref,
+    clippy::result_unit_err
+)]
+
+#[cfg(test)]
+pub(crate) mod testvec;
