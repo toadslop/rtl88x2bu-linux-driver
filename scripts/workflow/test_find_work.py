@@ -239,6 +239,67 @@ class DepSatisfactionTests(unittest.TestCase):
         self.assertEqual(info["via"], "open_pr")
         self.assertEqual(info["draftId"], "W4-64")
 
+    def test_crate_lane_ranks_first_over_higher_dependent_count(self) -> None:
+        """Crate-first policy: ready C-* leads even when a W issue unblocks more children."""
+        crate = fw.Issue(
+            number=2400,
+            title="[C-02] Extract ieee80211-ie crate",
+            state="OPEN",
+            body="",
+            draft_id="C-02",
+            blocked_by=[],
+            lane="rtw_ieee80211",
+            spec_path=None,
+        )
+        wave = fw.Issue(
+            number=1484,
+            title="[W3-169] test",
+            state="OPEN",
+            body="",
+            draft_id="W3-169",
+            blocked_by=[],
+            lane="rtw_debug_rest",
+            spec_path=None,
+        )
+        # Two blocked W children give the wave issue dependentCount=2;
+        # one blocked crate child gives C-02 dependentCount=1.
+        crate_child = fw.Issue(
+            number=2401,
+            title="[C-04] publish readiness",
+            state="OPEN",
+            body="",
+            draft_id="C-04",
+            blocked_by=[2400],
+            lane=None,
+            spec_path=None,
+        )
+        wave_child_a = fw.Issue(
+            number=1485,
+            title="[W3-170] test a",
+            state="OPEN",
+            body="",
+            draft_id="W3-170",
+            blocked_by=[1484],
+            lane="rtw_debug_rest",
+            spec_path=None,
+        )
+        wave_child_b = fw.Issue(
+            number=1486,
+            title="[W3-171] test b",
+            state="OPEN",
+            body="",
+            draft_id="W3-171",
+            blocked_by=[1484],
+            lane="rtw_debug_rest",
+            spec_path=None,
+        )
+        report = fw.analyze_issues(
+            [crate, wave, crate_child, wave_child_a, wave_child_b], [], {}, None
+        )
+        self.assertIsNotNone(report["selected"])
+        self.assertEqual(report["selected"]["draftId"], "C-02")
+        self.assertEqual(report["readyCount"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

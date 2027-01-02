@@ -799,8 +799,8 @@ def wave_sort_key(draft_id: str | None) -> tuple:
             num = int(draft_id.split("-", 1)[1])
         except ValueError:
             pass
-    # Crate-first prioritization: extraction issues (C-*) rank ahead of all
-    # other prefixes so the ready frontier serves the ecosystem lane first.
+    # Prefix ordering used as the final tie-breaker in analyze_issues.rank();
+    # crate-first priority itself is the primary rank key there.
     order = {"C": 0, "T": 1, "A": 2, "W": 3, "R": 4}.get(prefix[0], 5)
     return (order, num, draft_id)
 
@@ -890,13 +890,17 @@ def analyze_issues(
             }
         )
 
-    # Prioritize
+    # Prioritize: crate-first policy — ready `C-*` issues lead the frontier
+    # (after an explicit --issue override); parallel-lane and dependent-count
+    # ordering apply within the crate lane and within the non-crate lanes.
     def rank(c: dict[str, Any]) -> tuple:
         override = 0
         if override_draft and c.get("draftId") == override_draft:
             override = -1
+        is_crate = (c.get("draftId") or "").startswith("C-")
         return (
             override,
+            0 if is_crate else 1,
             0 if c["parallelLane"] else 1,
             -c["dependentCount"],
             c["sortKey"],
