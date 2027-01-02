@@ -63,5 +63,7 @@ tests/host/domain/librtw_core.rlib
 librtw_core.rlib
 *.rlib
 rust-core/
+rust-crypto/
 rust/crates/core/build/
+rust/crates/crypto/build/
 rust/crates/target/
