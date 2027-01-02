@@ -35,8 +35,9 @@ Filed via [`file-issues.sh`](file-issues.sh); `C-*` ranks first in the
 
 - C-01 — Cargo workspace scaffold (`rust/crates/`) + `wlan-types` from `domain/types`
 - C-02 — Extract `ieee80211-ie` crate from `rtw_ieee80211` pure helpers (parse/build)
-- C-03 — Extract `wlan-crypto` crate (CCMP/GCMP framing + 802.11 security composition)
+- C-03 — Extract `wlan-crypto` pure AAD/nonce builders (self-contained slice)
 - C-04 — Publish readiness: crates.io metadata, licensing (MIT OR Apache-2.0 vs GPL-2.0 driver), MSRV, CI
+- C-05 — `wlan-crypto` CCMP/GCMP frame cores behind an AES-CCM/GCM primitive seam
 
 Later candidates (not filed): `wlan-chplan` (only if separated from Realtek static
 tables); Track A adoption evaluations (`sha2`, `aes`, …) stay per-module post-parity

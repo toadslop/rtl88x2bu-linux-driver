@@ -69,6 +69,7 @@ files=(
   crate-02-ieee80211-ie.md
   crate-03-wlan-crypto.md
   crate-04-publish-readiness.md
+  crate-05-wlan-crypto-cores.md
   test-00-test-plan-doc.md
   test-01-symbol-check.md
   test-02-host-crypto-harness.md
