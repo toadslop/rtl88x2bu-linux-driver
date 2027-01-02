@@ -5369,6 +5369,15 @@ ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_TSF_RESET_OFFLOAD\b' include/au
 _rust_cfg_tsf_reset_offload_l1 := y
 endif
 HAL_COM_L1_TSF_RESET_REF := $(if $(_rust_cfg_tsf_reset_offload_l1),tests/host/hal/hal_com_tsf_reset_l1_ref.o,)
+# W4-147: L1 OLD ref for rtw_set_p2p_ps_offload_cmd (rust-objects-hal-com-c runs outside KERNELRELEASE).
+_rust_cfg_p2p_ps_l1 :=
+ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_P2P_PS\b' include/autoconf.h 2>/dev/null && echo y),)
+_rust_cfg_p2p_ps_l1 := y
+endif
+ifneq ($(filter -DCONFIG_P2P_PS,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+_rust_cfg_p2p_ps_l1 := y
+endif
+HAL_COM_L1_P2P_PS_REF := $(if $(_rust_cfg_p2p_ps_l1),tests/host/hal/hal_com_p2p_ps_l1_ref.o,)
 # W4-146: L1 OLD ref for rtw_set_ps_rsvd_page (this block runs outside KERNELRELEASE).
 _rust_cfg_fw_multi_port_l1 :=
 ifneq ($(filter -DCONFIG_FW_MULTI_PORT_SUPPORT,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
@@ -5503,6 +5512,11 @@ ifneq ($(_rust_cfg_tsf_reset_offload_l1),)
 		-o tests/host/hal/hal_com_tsf_reset_l1_ref.o \
 		tests/host/hal/hal_com_tsf_reset_l1_ref.c
 endif
+ifneq ($(_rust_cfg_p2p_ps_l1),)
+	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
+		-o tests/host/hal/hal_com_p2p_ps_l1_ref.o \
+		tests/host/hal/hal_com_p2p_ps_l1_ref.c
+endif
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.o \
 		tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.c
@@ -5581,6 +5595,7 @@ endif
 		$(HAL_COM_L1_GPIO_API_REF) \
 		$(HAL_COM_L1_BTC_WL_PORT) \
 		$(HAL_COM_L1_TSF_RESET_REF) \
+		$(HAL_COM_L1_P2P_PS_REF) \
 		$(HAL_COM_L1_FW_AOAC_RSVD_REF) \
 		$(HAL_COM_L1_TX_ACLT_SET_REF) \
 		$(HAL_COM_L1_RCR_REF) \
@@ -5594,12 +5609,25 @@ rust-check-symbols-hal-com: rust-objects-hal-com
 	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
 		ALLOWLIST=docs/rust-migration/scripts/hal_com.allow ALLOW_VACUOUS=1
 	$(MAKE) rust-check-symbols-hal-com-ps-rsvd
+	$(MAKE) rust-check-symbols-hal-com-p2p-ps
 # W4-146: L1 with CONFIG_FW_MULTI_PORT_SUPPORT (concurrent 8822B).
 rust-check-symbols-hal-com-ps-rsvd: rust-objects-hal-com-ps-rsvd-l1
 	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
 		USER_EXTRA_CFLAGS='$(_hal_com_l1_multi_port_cflags)' rust-objects-hal-com-c
 	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
 		ALLOWLIST=docs/rust-migration/scripts/hal_com_ps_rsvd_l1.allow ALLOW_VACUOUS=1
+# W4-147: L1 with CONFIG_P2P_PS (8822B stock profile).
+_hal_com_l1_p2p_ps_cflags := -DCONFIG_P2P_PS
+rust-objects-hal-com-p2p-ps-l1:
+	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-hal-com-p2p-ps-l1"; exit 1; }
+	$(MAKE) $(KBUILD_OPTS) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		USER_EXTRA_CFLAGS='$(_hal_com_l1_p2p_ps_cflags)' \
+		-C $(KSRC) M=$(shell pwd) rust/hal_com.o
+rust-check-symbols-hal-com-p2p-ps: rust-objects-hal-com-p2p-ps-l1
+	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		USER_EXTRA_CFLAGS='$(_hal_com_l1_p2p_ps_cflags)' rust-objects-hal-com-c
+	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
+		ALLOWLIST=docs/rust-migration/scripts/hal_com_p2p_ps_l1.allow ALLOW_VACUOUS=1
 
 # W4-10: HALMAC network/beacon ctrl mappers vs rust/hal_halmac.o.
 rust-objects-hal-halmac:
