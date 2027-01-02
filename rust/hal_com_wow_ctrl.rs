@@ -21,7 +21,7 @@ const _FALSE: U8 = 0;
 extern "C" {
     fn rtw_rust_hal_com_read8(adapter: *mut c_void, addr: U32) -> U8;
     fn rtw_rust_hal_com_read32(adapter: *mut c_void, addr: U32) -> U32;
-    fn rtw_msleep_os(ms: U32);
+    fn rtw_rust_hal_com_wow_ctrl_msleep(ms: U8);
     fn rtw_rust_hal_com_wow_ctrl_is_jaguar2_or_3(adapter: *mut c_void) -> U8;
     #[cfg(not(host_hal_com_wow_ctrl_test))]
     fn rtw_rust_hal_com_wow_ctrl_log_start(tag: U8, val: U8, a: U32, b: U32);
@@ -50,7 +50,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_check_ctrl(adapter: *mut c_void, chk_type
                     #[cfg(not(host_hal_com_wow_ctrl_test))]
                     rtw_rust_hal_com_wow_ctrl_log_loop(0, trycnt, reason, 0, 0);
                     trycnt = trycnt.wrapping_sub(1);
-                    rtw_msleep_os(20);
+                    rtw_rust_hal_com_wow_ctrl_msleep(20);
                 }
                 res = if reason == 0 { _TRUE } else { _FALSE };
             } else {
@@ -63,7 +63,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_check_ctrl(adapter: *mut c_void, chk_type
                     || (rxpkt_num & BIT_RW_RELEASE_EN) != 0)
                     && trycnt > 1
                 {
-                    rtw_msleep_os(20);
+                    rtw_rust_hal_com_wow_ctrl_msleep(20);
                     fe1_imr = rtw_rust_hal_com_read32(adapter, REG_FE1IMR);
                     rxpkt_num = rtw_rust_hal_com_read32(adapter, REG_RXPKT_NUM);
                     #[cfg(not(host_hal_com_wow_ctrl_test))]
@@ -71,9 +71,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_check_ctrl(adapter: *mut c_void, chk_type
                     trycnt = trycnt.wrapping_sub(1);
                 }
 
-                if (fe1_imr & BIT_FS_RXDONE_INT_EN) != 0
-                    || (rxpkt_num & BIT_RW_RELEASE_EN) != 0
-                {
+                if (fe1_imr & BIT_FS_RXDONE_INT_EN) != 0 || (rxpkt_num & BIT_RW_RELEASE_EN) != 0 {
                     res = _FALSE;
                 } else {
                     res = _TRUE;
@@ -90,7 +88,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_check_ctrl(adapter: *mut c_void, chk_type
                     #[cfg(not(host_hal_com_wow_ctrl_test))]
                     rtw_rust_hal_com_wow_ctrl_log_loop(0, trycnt, mstatus, 0, 0);
                     trycnt = trycnt.wrapping_sub(1);
-                    rtw_msleep_os(20);
+                    rtw_rust_hal_com_wow_ctrl_msleep(20);
                 }
                 res = if (mstatus & WOW_CTRL_BIT1) != 0 {
                     _TRUE
@@ -103,7 +101,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_check_ctrl(adapter: *mut c_void, chk_type
                     #[cfg(not(host_hal_com_wow_ctrl_test))]
                     rtw_rust_hal_com_wow_ctrl_log_loop(0, trycnt, mstatus, 0, 0);
                     trycnt = trycnt.wrapping_sub(1);
-                    rtw_msleep_os(20);
+                    rtw_rust_hal_com_wow_ctrl_msleep(20);
                 }
                 res = if (mstatus & WOW_CTRL_BIT1) != 0 {
                     _FALSE

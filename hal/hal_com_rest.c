@@ -2156,6 +2156,11 @@ void rtw_rust_hal_com_wow_ctrl_log_done(u8 chk_type, u8 res, u8 loops)
 		  "rtw_hal_check_wow_ctrl", chk_type, res, loops);
 }
 
+void rtw_rust_hal_com_wow_ctrl_msleep(int ms)
+{
+	rtw_msleep_os(ms);
+}
+
 extern u8 rtw_rust_hal_com_wow_check_ctrl(_adapter *adapter, u8 chk_type);
 
 /* rtw_hal_check_wow_ctrl — rust/hal_com_wow_ctrl.rs (W4-150) */
