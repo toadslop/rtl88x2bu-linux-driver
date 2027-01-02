@@ -143,6 +143,7 @@ RFPATH_CFLAGS := $(CFLAGS) -I$(ROOT)/include -I$(ROOT)/core \
 	test-fw-dbg-h2c test-fw-dbg-h2c-rust \
 	test-wow-rxdma \
 	$(if $(wildcard $(ROOT)/rust/hal_com_wow_rxdma_host.rs),test-wow-rxdma-rust,) \
+	$(if $(wildcard $(ROOT)/rust/hal_com_bf_host.rs),test-bf-rf-num-rust,) \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
 	test-fw-bcn-offload test-fw-bcn-offload-rust \
@@ -213,6 +214,7 @@ test: test-c test-rust test-rsvd test-rsvd-rust test-chip test-chip-rust test-tr
 	test-fw-dbg-h2c test-fw-dbg-h2c-rust \
 	test-wow-rxdma \
 	$(if $(wildcard $(ROOT)/rust/hal_com_wow_rxdma_host.rs),test-wow-rxdma-rust,) \
+	$(if $(wildcard $(ROOT)/rust/hal_com_bf_host.rs),test-bf-rf-num-rust,) \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
 	test-fw-bcn-offload test-fw-bcn-offload-rust \
@@ -2352,6 +2354,33 @@ test_hal_com_wow_rxdma_rust: test_hal_com_wow_rxdma.c hal_com_wow_rxdma_shim.c \
 		hal_com_wow_rxdma_c_oracle.c librust_hal_com_wow_rxdma.a
 endif
 
+BF_RF_CFLAGS := -DCONFIG_BEAMFORMING
+BF_RF_SHIM := hal_com_bf_shim.c
+BF_RF_ORACLE := hal_com_bf_c_oracle.c
+
+test-bf-rf-num: test_hal_com_bf
+	./test_hal_com_bf
+
+test_hal_com_bf: test_hal_com_bf.c $(BF_RF_SHIM) $(BF_RF_ORACLE)
+	$(CC) $(CFLAGS) $(BF_RF_CFLAGS) -I../include -o $@ test_hal_com_bf.c \
+		$(BF_RF_SHIM) $(BF_RF_ORACLE)
+
+ifneq ($(wildcard $(ROOT)/rust/hal_com_bf_host.rs),)
+RUST_BF_RF := $(ROOT)/rust/hal_com_bf_host.rs
+
+librust_hal_com_bf.a: $(RUST_BF_RF)
+	rustc --edition 2021 -C opt-level=2 -C overflow-checks=on \
+		--cfg host_hal_com_bf_test --cfg config_beamforming \
+		--crate-type staticlib $(RUST_BF_RF) -o $@
+
+test-bf-rf-num-rust: test_hal_com_bf_rust
+	./test_hal_com_bf_rust
+
+test_hal_com_bf_rust: test_hal_com_bf.c $(BF_RF_SHIM) $(BF_RF_ORACLE) librust_hal_com_bf.a
+	$(CC) $(CFLAGS) $(BF_RF_CFLAGS) -I../include -DRUST_HAL_COM_BF_RUST -o $@ \
+		test_hal_com_bf.c $(BF_RF_SHIM) $(BF_RF_ORACLE) librust_hal_com_bf.a
+endif
+
 FW_AOAC_RSVD_CFLAGS := -DCONFIG_WOWLAN -DCONFIG_GTK_OL -DCONFIG_PNO_SUPPORT
 FW_AOAC_RSVD_SHIM := hal_com_fw_aoac_rsvd_shim.c
 FW_AOAC_RSVD_ORACLE := hal_com_fw_aoac_rsvd_c_oracle.c
@@ -2631,4 +2660,5 @@ clean:
 		test_hal_com_tx_aclt_set test_hal_com_tx_aclt_set_rust \
 		librust_hal_com_tx_aclt_set.a \
 		test_hal_com_fw_dbg_h2c test_hal_com_fw_dbg_h2c_rust librust_hal_com_fw_dbg_h2c.a \
-		test_hal_com_wow_rxdma test_hal_com_wow_rxdma_rust librust_hal_com_wow_rxdma.a
+		test_hal_com_wow_rxdma test_hal_com_wow_rxdma_rust librust_hal_com_wow_rxdma.a \
+		test_hal_com_bf test_hal_com_bf_rust librust_hal_com_bf.a

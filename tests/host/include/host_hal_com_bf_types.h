@@ -40,5 +40,7 @@ void host_bf_set(const struct host_bf_fixture *fx);
 
 u8 rtw_hal_query_txbfer_rf_num(struct _adapter *adapter);
 u8 rtw_hal_query_txbfee_rf_num(struct _adapter *adapter);
+u8 rtw_hal_query_txbfer_rf_num_c_oracle(struct _adapter *adapter);
+u8 rtw_hal_query_txbfee_rf_num_c_oracle(struct _adapter *adapter);
 
 #endif /* HOST_HAL_COM_BF_TYPES_H */
