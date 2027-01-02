@@ -42,9 +42,11 @@ jobs:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
         id: filter
         with:
           filters: |
@@ -68,7 +70,7 @@ jobs:
 
       - name: Log in to ghcr.io
         if: github.event_name == 'push' || steps.filter.outputs.l3 == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -89,7 +91,7 @@ jobs:
 
       - name: Build L0 image (fallback when ghcr tag is missing or stale)
         if: (github.event_name == 'push' || steps.filter.outputs.l3 == 'true') && (steps.pull.outcome != 'success' || steps.probe.outcome == 'failure')
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
         with:
           context: .
           file: .github/docker/l0/Dockerfile
@@ -125,7 +127,7 @@ jobs:
 
       - name: Upload L3 serial log on failure
         if: failure() && (github.event_name == 'push' || steps.filter.outputs.l3 == 'true')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: l3-serial-log
           path: l3-serial.log

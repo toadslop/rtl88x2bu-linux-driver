@@ -27,11 +27,12 @@ jobs:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
         id: filter
         with:
           filters: |
@@ -50,16 +51,19 @@ jobs:
       - name: Select L1 unit targets from diff
         if: steps.filter.outputs.l1 == 'true'
         id: l1_scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF_NAME: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch origin "${{ github.base_ref }}"
-            BASE="origin/${{ github.base_ref }}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch origin "$BASE_REF_NAME"
+            BASE="origin/$BASE_REF_NAME"
           else
-            BEFORE="${{ github.event.before }}"
-            if [ -z "${BEFORE}" ] || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ]; then
+            if [ -z "${BEFORE_SHA}" ] || [ "${BEFORE_SHA}" = "0000000000000000000000000000000000000000" ]; then
               BASE="HEAD~1"
             else
-              BASE="${BEFORE}"
+              BASE="${BEFORE_SHA}"
             fi
           fi
           TARGETS=$(./scripts/ci/l1-targets-from-diff.sh "${BASE}")
@@ -68,7 +72,7 @@ jobs:
 
       - name: Log in to ghcr.io
         if: steps.filter.outputs.l1 == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -82,7 +86,7 @@ jobs:
 
       - name: Build L0 image (fallback when ghcr tag is missing)
         if: steps.filter.outputs.l1 == 'true' && steps.pull.outcome == 'failure'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
         with:
           context: .
           file: .github/docker/l0/Dockerfile
@@ -99,15 +103,17 @@ jobs:
 
       - name: L1 symbol checks
         if: steps.filter.outputs.l1 == 'true' && steps.l1_scope.outputs.targets != ''
+        env:
+          PULL_OUTCOME: ${{ steps.pull.outcome }}
+          L1_TARGETS: ${{ steps.l1_scope.outputs.targets }}
         run: |
-          if [ "${{ steps.pull.outcome }}" = "success" ]; then
+          if [ "$PULL_OUTCOME" = "success" ]; then
             IMAGE="${L0_IMAGE}"
           else
             IMAGE="rtl88x2bu-l0:ci"
           fi
-          TARGETS="${{ steps.l1_scope.outputs.targets }}"
           docker run --rm -v "$PWD:/driver" -w /driver "${IMAGE}" \
-            bash -c "make KDIR=/opt/linux LLVM=1 rust-check-symbols-selftest && ./scripts/ci/run-l1-unit-checks.sh ${TARGETS}"
+            bash -c "make KDIR=/opt/linux LLVM=1 rust-check-symbols-selftest && ./scripts/ci/run-l1-unit-checks.sh ${L1_TARGETS}"
 
       # T23 advisory: FX-17 canonical shims only; rtw_rust_* duplicate reporting
       # stays behind FFI_DRIFT_REPORT_DUPES=1 until FX-17 conflicts are cleared.

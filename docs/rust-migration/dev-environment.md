@@ -388,7 +388,7 @@ CI workflows exist, but merges stay unblocked until a **repo admin** enables bra
 | Field | Value |
 |-------|-------|
 | **Protection on `master`** | **Not enabled** (verified 2026-11-07 via `gh api …/branches/master/protection` → 404) |
-| **Required checks when enabled** | `host-l2`, `module-l0`, `module-l1` ([T18](issues/test-18-branch-protection-enable.md)); add `rustfmt` + `module-l3` after [T19](issues/test-19-branch-protection-extended-checks.md) lands, plus `workflows-lint` (`actionlint` over `.github/workflows/**`) — see `scripts/admin/enable-branch-protection.sh` |
+| **Required checks when enabled** | `host-l2`, `module-l0`, `module-l1` ([T18](issues/test-18-branch-protection-enable.md)); add `rustfmt` + `module-l3` after [T19](issues/test-19-branch-protection-extended-checks.md) lands, plus `workflows-lint` (`actionlint` over `.github/workflows/**`) and `zizmor` (security scan over the same) — see `scripts/admin/enable-branch-protection.sh` |
 | **L3 on pull requests** | Path-scoped via in-job skip ([T19](issues/test-19-branch-protection-extended-checks.md)); safe to require `module-l3` once that workflow ships |
 
 **Repo admin — one-shot enable (preferred):**
@@ -401,7 +401,7 @@ chmod +x scripts/admin/enable-branch-protection.sh
 ./scripts/admin/verify-branch-protection.sh
 ```
 
-After [T18](issues/test-18-branch-protection-enable.md) enablement, update the **Status** table and close #1795. After [T19](issues/test-19-branch-protection-extended-checks.md) merges, re-run the same scripts to add `rustfmt` and `module-l3`, then close #1796. Cursor automation tokens cannot call the branch protection API (HTTP 403); the script is for maintainer use only.
+After [T18](issues/test-18-branch-protection-enable.md) enablement, update the **Status** table and close #1795. After [T19](issues/test-19-branch-protection-extended-checks.md) merges, re-run the same scripts to add `rustfmt`, `module-l3`, `workflows-lint`, and `zizmor` (the script arrays already carry all seven contexts), then close #1796 — see [#2393](https://github.com/toadslop/rtl88x2bu-linux-driver/issues/2393) for the enforcement follow-up. Cursor automation tokens cannot call the branch protection API (HTTP 403); the script is for maintainer use only.
 
 ### Settings (repo admin)
 
@@ -418,6 +418,7 @@ After [T18](issues/test-18-branch-protection-enable.md) enablement, update the *
 | `rustfmt` | Every PR — full rustfmt when `rust/**` changes; status-constants always |
 | `module-l3` | Init/USB/scaffold, `Makefile`, `verify-ko-probes.sh`, `rust/bindings/**` — in-job skip otherwise |
 | `workflows-lint` | Every PR — cheap `actionlint` scan over `.github/workflows/**` (no skip step) |
+| `zizmor` | Every PR — cheap zizmor security scan over `.github/workflows/**` (no skip step) |
 
 5. **Do not require** `Publish L0 CI image / build-and-push` — it runs only when Docker or kernel-pin files change.
 6. **CodeQL** (if enabled via GitHub Advanced Security) is optional; it is not an in-repo required workflow.
@@ -426,11 +427,11 @@ Optional team preferences: dismiss stale pull request approvals, require linear 
 
 ### Path-scoped PR checks (T10)
 
-On **pull requests**, L0/L1/L2, `rustfmt`, `module-l3`, and `workflows-lint` workflows always trigger (no workflow-level `paths:` on `pull_request` for those jobs). Each job uses [`dorny/paths-filter`](https://github.com/dorny/paths-filter) to decide whether to run the full gate or a no-op skip step; `workflows-lint` is cheap enough to run its full `actionlint` scan on every PR. Out-of-scope PRs (e.g. docs-only) report **Success** on every required check context instead of staying **Waiting for status to be reported** ([GitHub troubleshooting docs](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
+On **pull requests**, L0/L1/L2, `rustfmt`, `module-l3`, `workflows-lint`, and `zizmor` workflows always trigger (no workflow-level `paths:` on `pull_request` for those jobs). Each job uses [`dorny/paths-filter`](https://github.com/dorny/paths-filter) to decide whether to run the full gate or a no-op skip step; `workflows-lint` and `zizmor` are cheap enough to run their full scans on every PR. Out-of-scope PRs (e.g. docs-only) report **Success** on every required check context instead of staying **Waiting for status to be reported** ([GitHub troubleshooting docs](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
 
 **Push to `master`** still uses workflow-level `paths:` filters so post-merge CI skips unrelated commits.
 
-Admins can require all six PR check contexts without an admin bypass for docs-only PRs.
+Admins can require all seven PR check contexts without an admin bypass for docs-only PRs.
 
 ### Fork pull requests
 

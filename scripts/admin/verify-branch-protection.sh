@@ -1,5 +1,6 @@
 #!/bin/bash
-# T18/T19: Read-only check that master requires L0/L1/L2 + rustfmt + module-l3 (#1795, #1796).
+# T18/T19: Read-only check that master requires L0/L1/L2 + rustfmt + module-l3
+# + workflows-lint + zizmor (#1795, #1796).
 set -euo pipefail
 
 REPO="${GITHUB_REPOSITORY:-toadslop/rtl88x2bu-linux-driver}"
@@ -12,6 +13,7 @@ EXPECTED=(
 	rustfmt
 	module-l3
 	workflows-lint
+	zizmor
 )
 
 if ! command -v gh >/dev/null 2>&1; then
