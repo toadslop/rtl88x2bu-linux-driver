@@ -39,9 +39,15 @@ extern "C" {
     fn rtw_rust_hal_com_wow_usb_stop_if_started(adapter: *mut c_void);
     #[cfg(all(not(host_hal_com_wow_rxdma_test), config_usb_hci))]
     fn rtw_rust_hal_com_wow_usb_start_if_stopped(adapter: *mut c_void);
-    #[cfg(all(not(host_hal_com_wow_rxdma_test), any(config_sdio_hci, config_gspi_hci)))]
+    #[cfg(all(
+        not(host_hal_com_wow_rxdma_test),
+        any(config_sdio_hci, config_gspi_hci)
+    ))]
     fn RecvOnePkt(adapter: *mut c_void) -> i32;
-    #[cfg(all(not(host_hal_com_wow_rxdma_test), any(config_sdio_hci, config_gspi_hci)))]
+    #[cfg(all(
+        not(host_hal_com_wow_rxdma_test),
+        any(config_sdio_hci, config_gspi_hci)
+    ))]
     fn rtw_rust_hal_com_wow_log_recv_one_pkt(res: i32);
 }
 
@@ -77,8 +83,7 @@ pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 
     unsafe {
         #[cfg(not(host_hal_com_wow_rxdma_test))]
         rtw_rust_hal_com_wow_log_pause_dma();
-        let release_val =
-            rtw_rust_hal_com_read32(adapter, REG_RXPKT_NUM) | RW_RELEASE_EN;
+        let release_val = rtw_rust_hal_com_read32(adapter, REG_RXPKT_NUM) | RW_RELEASE_EN;
         rtw_rust_hal_com_write32(adapter, REG_RXPKT_NUM, release_val);
 
         let mut trycnt: S8 = 100;
