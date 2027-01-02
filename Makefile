@@ -3156,6 +3156,16 @@ endif
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_WMMPS_STA' $(src)/include/autoconf.h 2>/dev/null && echo y),)
 endif
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_P2P_PS' $(src)/include/autoconf.h 2>/dev/null && echo y),)
+rustflags-y += --cfg config_p2p_ps
+endif
+ifneq ($(filter -DCONFIG_P2P_PS,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+rustflags-y += --cfg config_p2p_ps
+endif
+ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_P2P_PS_NOA_USE_MACID_SLEEP' $(src)/include/autoconf.h 2>/dev/null && echo y),)
+rustflags-y += --cfg config_p2p_ps_noa_use_macid_sleep
+endif
+ifneq ($(filter -DCONFIG_P2P_PS_NOA_USE_MACID_SLEEP,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+rustflags-y += --cfg config_p2p_ps_noa_use_macid_sleep
 endif
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_80211AC_VHT' $(src)/include/autoconf.h 2>/dev/null && echo y),)
 rustflags-y += --cfg config_80211ac_vht
