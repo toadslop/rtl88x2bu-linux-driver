@@ -1988,14 +1988,68 @@ void rtw_rust_hal_com_log_fw_dbg_msg_pkt_loc(u8 loc)
 /* rtw_dump_fifo — rust/hal_com_dump_rsvd_page.rs (W4-122 PR4) */
 
 #if defined(CONFIG_WOWLAN) || defined(CONFIG_AP_WOWLAN)
+
+void rtw_rust_hal_com_wow_log_force_enable_rxdma(void)
+{
+	RTW_INFO("%s: Set 0x690=0x00\n", "rtw_hal_force_enable_rxdma");
+	RTW_PRINT("%s: Release RXDMA\n", "rtw_hal_force_enable_rxdma");
+}
+
+void rtw_rust_hal_com_wow_log_release_rxdma(u32 cleared)
+{
+	RTW_INFO("%s, [0x%04x]: 0x%08x\n",
+		 "rtw_hal_release_rx_dma", REG_RXPKT_NUM, cleared);
+}
+
+void rtw_rust_hal_com_wow_log_pause_dma(void)
+{
+	RTW_PRINT("Pause DMA\n");
+}
+
+void rtw_rust_hal_com_wow_log_rx_dma_idle(void)
+{
+	RTW_PRINT("RX_DMA_IDLE is true\n");
+}
+
+void rtw_rust_hal_com_wow_log_pause_fail(u16 hi, u8 has_req)
+{
+	RTW_PRINT("Stop RX DMA failed......\n");
+	RTW_PRINT("%s, RXPKT_NUM: 0x%02x\n", "rtw_hal_pause_rx_dma", hi);
+	if (has_req)
+		RTW_PRINT("%s, RX DMA has req\n", "rtw_hal_pause_rx_dma");
+	else
+		RTW_PRINT("%s, RX DMA no req\n", "rtw_hal_pause_rx_dma");
+}
+
+void rtw_rust_hal_com_wow_log_recv_one_pkt(int res)
+{
+	RTW_PRINT("RecvOnePkt Result: %d\n", res);
+}
+
+#ifdef CONFIG_USB_HCI
+void rtw_rust_hal_com_wow_usb_stop_if_started(_adapter *adapter)
+{
+	if (GET_HAL_DATA(adapter)->usb_intf_start) {
+		rtw_intf_stop(adapter);
+		RTW_ENABLE_FUNC(adapter, DF_RX_BIT);
+		RTW_ENABLE_FUNC(adapter, DF_TX_BIT);
+	}
+}
+
+void rtw_rust_hal_com_wow_usb_start_if_stopped(_adapter *adapter)
+{
+	if (!GET_HAL_DATA(adapter)->usb_intf_start)
+		rtw_intf_start(adapter);
+}
+#endif /* CONFIG_USB_HCI */
+
+extern void rtw_rust_hal_com_wow_force_enable_rxdma(_adapter *adapter);
+extern void rtw_rust_hal_com_wow_release_rx_dma(_adapter *adapter);
+extern u8 rtw_rust_hal_com_wow_pause_rx_dma(_adapter *adapter);
+
 static void rtw_hal_force_enable_rxdma(_adapter *adapter)
 {
-	RTW_INFO("%s: Set 0x690=0x00\n", __func__);
-	rtw_write8(adapter, REG_WOW_CTRL,
-		   (rtw_read8(adapter, REG_WOW_CTRL) & 0xf0));
-	RTW_PRINT("%s: Release RXDMA\n", __func__);
-	rtw_write32(adapter, REG_RXPKT_NUM,
-		    (rtw_read32(adapter, REG_RXPKT_NUM) & (~RW_RELEASE_EN)));
+	rtw_rust_hal_com_wow_force_enable_rxdma(adapter);
 }
 #if defined(CONFIG_RTL8188E)
 static void rtw_hal_disable_tx_report(_adapter *adapter)
@@ -2014,79 +2068,12 @@ static void rtw_hal_enable_tx_report(_adapter *adapter)
 #endif
 static void rtw_hal_release_rx_dma(_adapter *adapter)
 {
-	u32 val32 = 0;
-
-	val32 = rtw_read32(adapter, REG_RXPKT_NUM);
-
-	rtw_write32(adapter, REG_RXPKT_NUM, (val32 & (~RW_RELEASE_EN)));
-
-	RTW_INFO("%s, [0x%04x]: 0x%08x\n",
-		 __func__, REG_RXPKT_NUM, (u32)(val32 & (~RW_RELEASE_EN)));
+	rtw_rust_hal_com_wow_release_rx_dma(adapter);
 }
 
 static u8 rtw_hal_pause_rx_dma(_adapter *adapter)
 {
-	PHAL_DATA_TYPE hal = GET_HAL_DATA(adapter);
-	u8 ret = 0;
-	s8 trycnt = 100;
-	u32 tmp = 0;
-	int res = 0;
-	/* RX DMA stop */
-	RTW_PRINT("Pause DMA\n");
-	rtw_write32(adapter, REG_RXPKT_NUM,
-		    (rtw_read32(adapter, REG_RXPKT_NUM) | RW_RELEASE_EN));
-	do {
-		if ((rtw_read32(adapter, REG_RXPKT_NUM) & RXDMA_IDLE)) {
-#ifdef CONFIG_USB_HCI
-			/* stop interface before leave */
-			if (_TRUE == hal->usb_intf_start) {
-				rtw_intf_stop(adapter);
-				RTW_ENABLE_FUNC(adapter, DF_RX_BIT);
-				RTW_ENABLE_FUNC(adapter, DF_TX_BIT);
-			}
-#endif /* CONFIG_USB_HCI */
-
-			RTW_PRINT("RX_DMA_IDLE is true\n");
-			ret = _SUCCESS;
-			break;
-		}
-#if defined(CONFIG_SDIO_HCI) || defined(CONFIG_GSPI_HCI)
-		else {
-			res = RecvOnePkt(adapter);
-			RTW_PRINT("RecvOnePkt Result: %d\n", res);
-		}
-#endif /* CONFIG_SDIO_HCI || CONFIG_GSPI_HCI */
-
-#ifdef CONFIG_USB_HCI
-		else {
-			/* to avoid interface start repeatedly  */
-			if (_FALSE == hal->usb_intf_start)
-				rtw_intf_start(adapter);
-		}
-#endif /* CONFIG_USB_HCI */
-	} while (trycnt--);
-
-	if (trycnt < 0) {
-		tmp = rtw_read16(adapter, REG_RXPKT_NUM + 2);
-
-		RTW_PRINT("Stop RX DMA failed......\n");
-#if defined(CONFIG_RTL8822C) || defined(CONFIG_RTL8814B)
-		RTW_PRINT("%s, RXPKT_NUM: 0x%04x\n",
-			  __func__, rtw_read16(adapter, REG_RXPKTNUM));
-#else
-		RTW_PRINT("%s, RXPKT_NUM: 0x%02x\n",
-			  __func__, ((tmp & 0xFF00) >> 8));
-#endif
-		if (tmp & BIT(3))
-			RTW_PRINT("%s, RX DMA has req\n",
-				  __func__);
-		else
-			RTW_PRINT("%s, RX DMA no req\n",
-				  __func__);
-		ret = _FAIL;
-	}
-
-	return ret;
+	return rtw_rust_hal_com_wow_pause_rx_dma(adapter);
 }
 
 #if defined(CONFIG_SDIO_HCI) || defined(CONFIG_GSPI_HCI)
