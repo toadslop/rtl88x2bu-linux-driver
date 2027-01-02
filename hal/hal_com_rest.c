@@ -1634,133 +1634,101 @@ exit :
 
 #ifdef CONFIG_P2P_PS
 #ifdef RTW_HALMAC
-void rtw_set_p2p_ps_offload_cmd(_adapter *adapter, u8 p2p_ps_state)
+/* rtw_set_p2p_ps_offload_cmd — rust/hal_com_p2p_ps.rs (W4-147) */
+
+u8 *rtw_rust_hal_com_p2p_ps_hal_byte(_adapter *adapter)
 {
-	PHAL_DATA_TYPE hal = GET_HAL_DATA(adapter);
-	struct wifidirect_info *pwdinfo = &adapter->wdinfo;
-	struct mlme_ext_priv	*pmlmeext = &adapter->mlmeextpriv;
-	struct mlme_ext_info	*pmlmeinfo = &(pmlmeext->mlmext_info);
-	WLAN_BSSID_EX		*cur_network = &(pmlmeinfo->network);
-	struct sta_priv		*pstapriv = &adapter->stapriv;
-	struct sta_info		*psta;
-	HAL_P2P_PS_PARA p2p_ps_para;
-	int status = -1;
-	u8 i;
-	u8 hw_port = rtw_hal_get_port(adapter);
+	return adapter ? (u8 *)&GET_HAL_DATA(adapter)->p2p_ps_offload : NULL;
+}
 
-	_rtw_memset(&p2p_ps_para, 0, sizeof(HAL_P2P_PS_PARA));
-	_rtw_memcpy((&p2p_ps_para) , &hal->p2p_ps_offload , sizeof(hal->p2p_ps_offload));
+struct wifidirect_info *rtw_rust_hal_com_p2p_ps_wd(_adapter *adapter)
+{
+	return adapter ? &adapter->wdinfo : NULL;
+}
 
-	(&p2p_ps_para)->p2p_port_id = hw_port;
-	(&p2p_ps_para)->p2p_group = 0;
-	psta = rtw_get_stainfo(pstapriv, cur_network->MacAddress);
-	if (psta) {
-		(&p2p_ps_para)->p2p_macid = psta->cmn.mac_id;
-	} else {
-		if (p2p_ps_state != P2P_PS_DISABLE) {
-			RTW_ERR("%s , psta was NULL\n", __func__);
-			return;
-		}
-	}
+struct sta_priv *rtw_rust_hal_com_p2p_ps_stapriv(_adapter *adapter)
+{
+	return adapter ? &adapter->stapriv : NULL;
+}
 
+u8 *rtw_rust_hal_com_p2p_ps_network_mac(_adapter *adapter)
+{
+	if (!adapter)
+		return NULL;
+	return adapter->mlmeextpriv.mlmext_info.network.MacAddress;
+}
 
-	switch (p2p_ps_state) {
-	case P2P_PS_DISABLE:
-		RTW_INFO("P2P_PS_DISABLE\n");
-		_rtw_memset(&p2p_ps_para , 0, sizeof(HAL_P2P_PS_PARA));
-		break;
+u8 rtw_rust_hal_com_p2p_ps_wd_ctwindow(void *wd)
+{
+	return wd ? ((struct wifidirect_info *)wd)->ctwindow : 0;
+}
 
-	case P2P_PS_ENABLE:
-		RTW_INFO("P2P_PS_ENABLE\n");
-		/* update CTWindow value. */
-		if (pwdinfo->ctwindow > 0) {
-			(&p2p_ps_para)->ctwindow_en = 1;
-			(&p2p_ps_para)->ctwindow_length = pwdinfo->ctwindow;
-			/*RTW_INFO("%s , ctwindow_length = %d\n" , __func__ , (&p2p_ps_para)->ctwindow_length);*/
-		}
+u8 rtw_rust_hal_com_p2p_ps_wd_opp_ps(void *wd)
+{
+	return wd ? ((struct wifidirect_info *)wd)->opp_ps : 0;
+}
 
+u8 rtw_rust_hal_com_p2p_ps_wd_noa_num(void *wd)
+{
+	return wd ? ((struct wifidirect_info *)wd)->noa_num : 0;
+}
 
-		if ((pwdinfo->opp_ps == 1) || (pwdinfo->noa_num > 0)) {
-			(&p2p_ps_para)->offload_en = 1;
-			if (pwdinfo->role == P2P_ROLE_GO) {
-				(&p2p_ps_para)->role = 1;
-				(&p2p_ps_para)->all_sta_sleep = 0;
-			} else
-				(&p2p_ps_para)->role = 0;
+u8 rtw_rust_hal_com_p2p_ps_wd_role(void *wd)
+{
+	return wd ? ((struct wifidirect_info *)wd)->role : 0;
+}
 
-			(&p2p_ps_para)->discovery = 0;
-		}
-		/* hw only support 2 set of NoA */
-		for (i = 0; i < pwdinfo->noa_num; i++) {
-			/* To control the register setting for which NOA */
-			(&p2p_ps_para)->noa_sel = i;
-			(&p2p_ps_para)->noa_en = 1;
-			(&p2p_ps_para)->disable_close_rf = 0;
-#ifdef CONFIG_P2P_PS_NOA_USE_MACID_SLEEP
-#ifdef CONFIG_CONCURRENT_MODE
-			if (rtw_mi_buddy_check_fwstate(adapter, WIFI_ASOC_STATE))
-#endif /* CONFIG_CONCURRENT_MODE */
-				(&p2p_ps_para)->disable_close_rf = 1;
-#endif /* CONFIG_P2P_PS_NOA_USE_MACID_SLEEP */
-			/* config P2P NoA Descriptor Register */
-			/* config NOA duration */
-			(&p2p_ps_para)->noa_duration_para = pwdinfo->noa_duration[i];
-			/* config NOA interval */
-			(&p2p_ps_para)->noa_interval_para = pwdinfo->noa_interval[i];
-			/* config NOA start time */
-			(&p2p_ps_para)->noa_start_time_para = pwdinfo->noa_start_time[i];
-			/* config NOA count */
-			(&p2p_ps_para)->noa_count_para = pwdinfo->noa_count[i];
-			/*RTW_INFO("%s , noa_duration_para = %d , noa_interval_para = %d , noa_start_time_para = %d , noa_count_para = %d\n" , __func__ ,
-				(&p2p_ps_para)->noa_duration_para , (&p2p_ps_para)->noa_interval_para ,
-				(&p2p_ps_para)->noa_start_time_para , (&p2p_ps_para)->noa_count_para);*/
-			status = rtw_halmac_p2pps(adapter_to_dvobj(adapter) , (&p2p_ps_para));
-			if (status == -1)
-				RTW_ERR("%s , rtw_halmac_p2pps fail\n", __func__);
-		}
+u32 rtw_rust_hal_com_p2p_ps_wd_noa_duration(void *wd, u8 i)
+{
+	struct wifidirect_info *w = wd;
 
-		break;
+	if (!w || i >= 2)
+		return 0;
+	return w->noa_duration[i];
+}
 
-	case P2P_PS_SCAN:
-		/*This feature FW not ready 20161116 YiWei*/
-		return;
-		/*
-		RTW_INFO("P2P_PS_SCAN\n");
-		(&p2p_ps_para)->discovery = 1;
-		(&p2p_ps_para)->ctwindow_length = pwdinfo->ctwindow;
-		(&p2p_ps_para)->noa_duration_para = pwdinfo->noa_duration[0];
-		(&p2p_ps_para)->noa_interval_para = pwdinfo->noa_interval[0];
-		(&p2p_ps_para)->noa_start_time_para = pwdinfo->noa_start_time[0];
-		(&p2p_ps_para)->noa_count_para = pwdinfo->noa_count[0];
-		*/
-		break;
+u32 rtw_rust_hal_com_p2p_ps_wd_noa_interval(void *wd, u8 i)
+{
+	struct wifidirect_info *w = wd;
 
-	case P2P_PS_SCAN_DONE:
-		/*This feature FW not ready 20161116 YiWei*/
-		return;
-		/*
-		RTW_INFO("P2P_PS_SCAN_DONE\n");
-		(&p2p_ps_para)->discovery = 0;
-		pwdinfo->p2p_ps_state = P2P_PS_ENABLE;
-		(&p2p_ps_para)->ctwindow_length = pwdinfo->ctwindow;
-		(&p2p_ps_para)->noa_duration_para = pwdinfo->noa_duration[0];
-		(&p2p_ps_para)->noa_interval_para = pwdinfo->noa_interval[0];
-		(&p2p_ps_para)->noa_start_time_para = pwdinfo->noa_start_time[0];
-		(&p2p_ps_para)->noa_count_para = pwdinfo->noa_count[0];
-		*/
-		break;
+	if (!w || i >= 2)
+		return 0;
+	return w->noa_interval[i];
+}
 
-	default:
-		break;
-	}
+u32 rtw_rust_hal_com_p2p_ps_wd_noa_start(void *wd, u8 i)
+{
+	struct wifidirect_info *w = wd;
 
-	if (p2p_ps_state != P2P_PS_ENABLE || (&p2p_ps_para)->noa_en == 0) {
-		status = rtw_halmac_p2pps(adapter_to_dvobj(adapter) , (&p2p_ps_para));
-		if (status == -1)
-			RTW_ERR("%s , rtw_halmac_p2pps fail\n", __func__);
-	}
-	_rtw_memcpy(&hal->p2p_ps_offload , (&p2p_ps_para) , sizeof(hal->p2p_ps_offload));
+	if (!w || i >= 2)
+		return 0;
+	return w->noa_start_time[i];
+}
 
+u8 rtw_rust_hal_com_p2p_ps_wd_noa_count(void *wd, u8 i)
+{
+	struct wifidirect_info *w = wd;
+
+	if (!w || i >= 2)
+		return 0;
+	return w->noa_count[i];
+}
+
+u8 rtw_rust_hal_com_p2p_ps_sta_macid(void *psta)
+{
+	return psta ? ((struct sta_info *)psta)->cmn.mac_id : 0;
+}
+
+struct sta_info *rtw_rust_hal_com_p2p_ps_lookup_sta(_adapter *adapter)
+{
+	struct mlme_ext_priv *pmlmeext;
+	WLAN_BSSID_EX *cur_network;
+
+	if (!adapter)
+		return NULL;
+	pmlmeext = &adapter->mlmeextpriv;
+	cur_network = &pmlmeext->mlmext_info.network;
+	return rtw_get_stainfo(&adapter->stapriv, cur_network->MacAddress);
 }
 #endif /* RTW_HALMAC */
 #endif /* CONFIG_P2P */
