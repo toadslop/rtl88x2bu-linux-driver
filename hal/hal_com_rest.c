@@ -2015,10 +2015,16 @@ void rtw_rust_hal_com_wow_log_rx_dma_idle(void)
 	RTW_PRINT("RX_DMA_IDLE is true\n");
 }
 
-void rtw_rust_hal_com_wow_log_pause_fail(u16 hi, u8 has_req)
+void rtw_rust_hal_com_wow_log_pause_fail(_adapter *adapter, u16 tmp, u8 has_req)
 {
 	RTW_PRINT("Stop RX DMA failed......\n");
-	RTW_PRINT("%s, RXPKT_NUM: 0x%02x\n", "rtw_hal_pause_rx_dma", hi);
+#if defined(CONFIG_RTL8822C) || defined(CONFIG_RTL8814B)
+	RTW_PRINT("%s, RXPKT_NUM: 0x%04x\n",
+		 "rtw_hal_pause_rx_dma", rtw_read16(adapter, REG_RXPKTNUM));
+#else
+	RTW_PRINT("%s, RXPKT_NUM: 0x%02x\n",
+		 "rtw_hal_pause_rx_dma", ((tmp & 0xFF00) >> 8));
+#endif
 	if (has_req)
 		RTW_PRINT("%s, RX DMA has req\n", "rtw_hal_pause_rx_dma");
 	else

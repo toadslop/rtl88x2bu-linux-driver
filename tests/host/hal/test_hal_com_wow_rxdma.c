@@ -27,10 +27,10 @@ static void run_force_enable(void)
 	struct _adapter *a = host_wow_rxdma_adapter();
 
 	host_wow_rxdma_reset();
+	host_wow_rxdma_trace.g_rxpkt_num = 0x00010000 | RW_RELEASE_EN;
 	WOW_FORCE_ENABLE(a);
 	expect_u32("fe_wow_ctrl", host_wow_rxdma_trace.g_wow_ctrl, 0xa0);
-	expect_u32("fe_rxpkt_release_clear",
-		   host_wow_rxdma_trace.g_rxpkt_num & RW_RELEASE_EN, 0);
+	expect_u32("fe_rxpkt", host_wow_rxdma_trace.g_rxpkt_num, 0x00010000);
 }
 
 static void run_release(u32 initial)

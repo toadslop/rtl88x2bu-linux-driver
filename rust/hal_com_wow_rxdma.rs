@@ -36,7 +36,7 @@ extern "C" {
     #[cfg(not(host_hal_com_wow_rxdma_test))]
     fn rtw_rust_hal_com_wow_log_rx_dma_idle();
     #[cfg(not(host_hal_com_wow_rxdma_test))]
-    fn rtw_rust_hal_com_wow_log_pause_fail(tmp_hi: U16, has_req: U8);
+    fn rtw_rust_hal_com_wow_log_pause_fail(adapter: *mut c_void, tmp: U16, has_req: U8);
     #[cfg(config_usb_hci)]
     fn rtw_rust_hal_com_wow_usb_stop_if_started(adapter: *mut c_void);
     #[cfg(config_usb_hci)]
@@ -129,9 +129,8 @@ pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 
             let _ = rtw_rust_hal_com_read16(adapter, REG_RXPKT_NUM.wrapping_add(2));
             #[cfg(not(host_hal_com_wow_rxdma_test))]
             {
-                let hi = ((tmp & 0xff00) >> 8) as U16;
                 let has_req = if tmp & BIT3 != 0 { _TRUE } else { _FALSE };
-                rtw_rust_hal_com_wow_log_pause_fail(hi, has_req);
+                rtw_rust_hal_com_wow_log_pause_fail(adapter, tmp, has_req);
             }
             ret = _FAIL;
         }
