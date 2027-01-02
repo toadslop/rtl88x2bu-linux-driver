@@ -1,0 +1,7 @@
+# Cargo tooling (fmt, clippy, nextest, llvm-cov, audit) builds host-side with
+# the same `host_crypto_test` stub bindings the L2 differential harness
+# (tests/host/crypto) uses, so moved crypto units compile against std and the
+# host bindings stubs instead of kernel headers. The kernel build goes through
+# scripts/rust-core-build.sh without this cfg.
+[build]
+rustflags = ["--cfg", "host_crypto_test"]
