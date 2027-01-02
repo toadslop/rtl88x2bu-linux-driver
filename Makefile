@@ -5449,6 +5449,7 @@ ifneq ($(filter -DDBG_FW_DEBUG_MSG_PKT,$(USER_EXTRA_CFLAGS)),)
 _rust_cfg_dbg_fw_debug_msg_pkt_l1 := y
 endif
 HAL_COM_L1_FW_DBG_H2C_REF := $(if $(_rust_cfg_dbg_fw_debug_msg_pkt_l1),tests/host/hal/hal_com_fw_dbg_h2c_l1_ref.o,)
+HAL_COM_L1_BF_REF := tests/host/hal/hal_com_bf_l1_ref.o
 # W4-135: HALMAC BSSID setter kernel swap (HALMAC profile).
 _rust_cfg_hal_com_halmac_identity_l1 :=
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+RTW_HALMAC' $(src)/include/autoconf.h 2>/dev/null && echo y),)
@@ -5581,6 +5582,9 @@ endif
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_fw_dbg_h2c_l1_ref.o \
 		tests/host/hal/hal_com_fw_dbg_h2c_l1_ref.c
+	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
+		-o tests/host/hal/hal_com_bf_l1_ref.o \
+		tests/host/hal/hal_com_bf_l1_ref.c
 ifneq ($(_rust_cfg_gpio_wakeup_l1),)
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_gpio_wakeup_l1_ref.o \
@@ -5659,6 +5663,7 @@ endif
 		$(HAL_COM_L1_P2P_PS_REF) \
 		$(HAL_COM_L1_FW_AOAC_RSVD_REF) \
 		$(HAL_COM_L1_FW_DBG_H2C_REF) \
+		$(HAL_COM_L1_BF_REF) \
 		$(HAL_COM_L1_TX_ACLT_SET_REF) \
 		$(HAL_COM_L1_RCR_REF) \
 		$(HAL_COM_L1_TSF_IFACE_REF) \
@@ -5673,6 +5678,17 @@ rust-check-symbols-hal-com: rust-objects-hal-com
 	$(MAKE) rust-check-symbols-hal-com-ps-rsvd
 	$(MAKE) rust-check-symbols-hal-com-p2p-ps
 	$(MAKE) rust-check-symbols-hal-com-fw-dbg-h2c
+	$(MAKE) rust-check-symbols-hal-com-bf
+# W4-151: L1 with CONFIG_BEAMFORMING (hal_com_bf Rust module in hal_com.o).
+rust-objects-hal-com-bf-l1:
+	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-hal-com-bf-l1"; exit 1; }
+	$(MAKE) $(KBUILD_OPTS) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y \
+		CONFIG_TSF_RESET_OFFLOAD=y -C $(KSRC) M=$(shell pwd) rust/hal_com.o
+rust-check-symbols-hal-com-bf: rust-objects-hal-com-bf-l1
+	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		rust-objects-hal-com-c
+	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
+		ALLOWLIST=docs/rust-migration/scripts/hal_com.allow ALLOW_VACUOUS=1
 # W4-146: L1 with CONFIG_FW_MULTI_PORT_SUPPORT (concurrent 8822B).
 rust-check-symbols-hal-com-ps-rsvd: rust-objects-hal-com-ps-rsvd-l1
 	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \

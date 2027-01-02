@@ -10742,50 +10742,44 @@ SetHalDefVar(_adapter *adapter, HAL_DEF_VARIABLE variable, void *value)
 }
 
 #ifdef CONFIG_BEAMFORMING
-u8 rtw_hal_query_txbfer_rf_num(_adapter *adapter)
+
+u8 rtw_rust_hal_com_bf_registry_bfer(_adapter *adapter)
 {
-	struct registry_priv	*pregistrypriv = &adapter->registrypriv;
-	HAL_DATA_TYPE *hal_data = GET_HAL_DATA(adapter);
-
-	if ((pregistrypriv->beamformer_rf_num) && (IS_HARDWARE_TYPE_8814AE(adapter) || IS_HARDWARE_TYPE_8814AU(adapter) || IS_HARDWARE_TYPE_8822BU(adapter) || IS_HARDWARE_TYPE_8821C(adapter)))
-		return pregistrypriv->beamformer_rf_num;
-	else if (IS_HARDWARE_TYPE_8814AE(adapter)
-#if 0
-#if defined(CONFIG_USB_HCI)
-		|| (IS_HARDWARE_TYPE_8814AU(adapter) && (pUsbModeMech->CurUsbMode == 2 || pUsbModeMech->HubUsbMode == 2))  /* for USB3.0 */
-#endif
-#endif
-		) {
-		/*BF cap provided by Yu Chen, Sean, 2015, 01 */
-		if (hal_data->rf_type == RF_3T3R)
-			return 2;
-		else if (hal_data->rf_type == RF_4T4R)
-			return 3;
-		else
-			return 1;
-	} else
-		return 1;
-
+	return adapter->registrypriv.beamformer_rf_num;
 }
-u8 rtw_hal_query_txbfee_rf_num(_adapter *adapter)
+
+u8 rtw_rust_hal_com_bf_registry_bfee(_adapter *adapter)
 {
-	struct registry_priv		*pregistrypriv = &adapter->registrypriv;
-	struct mlme_ext_priv	*pmlmeext = &adapter->mlmeextpriv;
-	struct mlme_ext_info	*pmlmeinfo = &(pmlmeext->mlmext_info);
-
-	HAL_DATA_TYPE *hal_data = GET_HAL_DATA(adapter);
-
-	if ((pregistrypriv->beamformee_rf_num) && (IS_HARDWARE_TYPE_8814AE(adapter) || IS_HARDWARE_TYPE_8814AU(adapter) || IS_HARDWARE_TYPE_8822BU(adapter) || IS_HARDWARE_TYPE_8821C(adapter)))
-		return pregistrypriv->beamformee_rf_num;
-	else if (IS_HARDWARE_TYPE_8814AE(adapter) || IS_HARDWARE_TYPE_8814AU(adapter)) {
-		if (pmlmeinfo->assoc_AP_vendor == HT_IOT_PEER_BROADCOM)
-			return 2;
-		else
-			return 2;/*TODO: May be 3 in the future, by ChenYu. */
-	} else
-		return 1;
-
+	return adapter->registrypriv.beamformee_rf_num;
 }
+
+u8 rtw_rust_hal_com_bf_hal_rf_type(_adapter *adapter)
+{
+	return GET_HAL_DATA(adapter)->rf_type;
+}
+
+u8 rtw_rust_hal_com_bf_assoc_ap_vendor(_adapter *adapter)
+{
+	return adapter->mlmeextpriv.mlmext_info.assoc_AP_vendor;
+}
+
+u8 rtw_rust_hal_com_bf_reg_override_hw(_adapter *adapter)
+{
+	return (IS_HARDWARE_TYPE_8814AE(adapter) || IS_HARDWARE_TYPE_8814AU(adapter) ||
+		IS_HARDWARE_TYPE_8822BU(adapter) || IS_HARDWARE_TYPE_8821C(adapter)) ? 1 : 0;
+}
+
+u8 rtw_rust_hal_com_bf_is_8814ae(_adapter *adapter)
+{
+	return IS_HARDWARE_TYPE_8814AE(adapter) ? 1 : 0;
+}
+
+u8 rtw_rust_hal_com_bf_is_8814ae_or_au(_adapter *adapter)
+{
+	return (IS_HARDWARE_TYPE_8814AE(adapter) || IS_HARDWARE_TYPE_8814AU(adapter)) ? 1 : 0;
+}
+
+/* rtw_hal_query_txbfer_rf_num / rtw_hal_query_txbfee_rf_num — rust/hal_com_bf.rs (W4-151) */
 #ifdef RTW_BEAMFORMING_VERSION_2
 void rtw_hal_beamforming_config_csirate(PADAPTER adapter)
 {
