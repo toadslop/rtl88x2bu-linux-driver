@@ -3904,16 +3904,30 @@ $(MODULE_NAME)-y += $(RTW_CORE_DIR)/rtw_core_kbuild.o
 
 # Kbuild-derived rustc flags for the core crate: the same base a module rust
 # unit compiles with, minus rustflags-y cfgs/@files (the crate stays cfg-free
-# by policy — see rust/crates/core/README.md). Exported so the build script
-# never hardcodes an arch/config flag snapshot.
-export RTW_CORE_KBUILD_RUSTFLAGS := $(KBUILD_RUSTFLAGS) $(KBUILD_RUSTFLAGS_MODULE) $(RUSTFLAGS_MODULE)
+# by policy — see rust/crates/core/README.md). A content-stable stamp records
+# the flag set (same pattern as the rust_cfgs.sh output): the rlib depends on
+# the stamp, so a flag change (kernel config, RUSTFLAGS_MODULE, …) rebuilds
+# the rlib/object exactly like kbuild rebuilds the rust units, while
+# unchanged flags leave the stamp mtime — and the rlib — untouched.
+RTW_CORE_KBUILD_RUSTFLAGS := $(KBUILD_RUSTFLAGS) $(KBUILD_RUSTFLAGS_MODULE) $(RUSTFLAGS_MODULE)
+RTW_CORE_FLAGS_STAMP := $(obj)/$(RTW_CORE_DIR)/.rtw_core_flags
+
+$(RTW_CORE_FLAGS_STAMP): FORCE
+	$(Q)mkdir -p $(obj)/$(RTW_CORE_DIR)
+	$(Q)printf '%s' 'RTW_CORE_KBUILD_RUSTFLAGS=$(RTW_CORE_KBUILD_RUSTFLAGS)' > $(obj)/$(RTW_CORE_DIR)/.flags.tmp; \
+	if cmp -s $(obj)/$(RTW_CORE_DIR)/.flags.tmp $@; then \
+		rm -f $(obj)/$(RTW_CORE_DIR)/.flags.tmp; \
+	else \
+		mv $(obj)/$(RTW_CORE_DIR)/.flags.tmp $@; \
+	fi
 
 $(RTW_CORE_RLIB): $(src)/rust/crates/core/src/lib.rs \
 		$(src)/rust/crates/core/src/types.rs \
 		$(src)/rust/crates/core/Cargo.toml \
-		$(src)/scripts/rust-core-build.sh
-	$(Q)mkdir -p $(obj)/$(RTW_CORE_DIR)
-	$(Q)$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		$(src)/scripts/rust-core-build.sh \
+		$(RTW_CORE_FLAGS_STAMP)
+	$(Q)RTW_CORE_KBUILD_RUSTFLAGS='$(RTW_CORE_KBUILD_RUSTFLAGS)' \
+		$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
 		--out "$(obj)/$(RTW_CORE_DIR)" --emit rlib
 
 $(RTW_CORE_OBJ): $(RTW_CORE_RLIB)
