@@ -72,9 +72,9 @@ const HAL_P2P_PS_PARA *host_p2p_ps_halmac_capture(unsigned idx)
 	return idx < g_halmac_last_count ? &g_halmac_last[idx] : NULL;
 }
 
-u8 *host_p2p_ps_get_hal(struct _adapter *a)
+struct host_hal_data *host_p2p_ps_get_hal(struct _adapter *a)
 {
-	return a ? &((struct host_adapter *)a)->dvobj.hal.p2p_ps_offload : NULL;
+	return a ? &((struct host_adapter *)a)->dvobj.hal : NULL;
 }
 
 u8 host_p2p_ps_wd_ctwindow(void *wd)
@@ -120,6 +120,64 @@ u8 host_p2p_ps_wd_noa_count(void *wd, u8 i)
 u8 host_p2p_ps_sta_macid(void *psta)
 {
 	return psta ? ((struct host_sta_info *)psta)->cmn.mac_id : 0;
+}
+
+u8 *rtw_rust_hal_com_p2p_ps_hal_byte(struct _adapter *a)
+{
+	struct host_hal_data *hal = host_p2p_ps_get_hal(a);
+
+	return hal ? (u8 *)&hal->p2p_ps_offload : NULL;
+}
+
+void *rtw_rust_hal_com_p2p_ps_wd(struct _adapter *a)
+{
+	return host_p2p_ps_get_wd(a);
+}
+
+void *rtw_rust_hal_com_p2p_ps_stapriv(struct _adapter *a)
+{
+	return host_p2p_ps_get_stapriv(a);
+}
+
+u8 *rtw_rust_hal_com_p2p_ps_network_mac(struct _adapter *a)
+{
+	return host_p2p_ps_network_mac(a);
+}
+
+u8 rtw_rust_hal_com_p2p_ps_wd_ctwindow(void *wd) { return host_p2p_ps_wd_ctwindow(wd); }
+u8 rtw_rust_hal_com_p2p_ps_wd_opp_ps(void *wd) { return host_p2p_ps_wd_opp_ps(wd); }
+u8 rtw_rust_hal_com_p2p_ps_wd_noa_num(void *wd) { return host_p2p_ps_wd_noa_num(wd); }
+u8 rtw_rust_hal_com_p2p_ps_wd_role(void *wd) { return host_p2p_ps_wd_role(wd); }
+u32 rtw_rust_hal_com_p2p_ps_wd_noa_duration(void *wd, u8 i)
+{
+	return host_p2p_ps_wd_noa_duration(wd, i);
+}
+u32 rtw_rust_hal_com_p2p_ps_wd_noa_interval(void *wd, u8 i)
+{
+	return host_p2p_ps_wd_noa_interval(wd, i);
+}
+u32 rtw_rust_hal_com_p2p_ps_wd_noa_start(void *wd, u8 i)
+{
+	return host_p2p_ps_wd_noa_start(wd, i);
+}
+u8 rtw_rust_hal_com_p2p_ps_wd_noa_count(void *wd, u8 i)
+{
+	return host_p2p_ps_wd_noa_count(wd, i);
+}
+u8 rtw_rust_hal_com_p2p_ps_sta_macid(void *psta)
+{
+	return host_p2p_ps_sta_macid(psta);
+}
+
+void *rtw_rust_hal_com_p2p_ps_lookup_sta(struct _adapter *a)
+{
+	u8 *mac = host_p2p_ps_network_mac(a);
+	return rtw_get_stainfo(host_p2p_ps_get_stapriv(a), mac);
+}
+
+struct host_dvobj *rtw_rust_hal_com_adapter_to_dvobj(struct _adapter *a)
+{
+	return adapter_to_dvobj(a);
 }
 
 struct host_wdinfo *host_p2p_ps_get_wd(struct _adapter *a)
