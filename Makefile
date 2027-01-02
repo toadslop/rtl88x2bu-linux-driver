@@ -3161,6 +3161,15 @@ endif
 ifneq ($(filter -DCONFIG_P2P_PS,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
 rustflags-y += --cfg config_p2p_ps
 endif
+# hal_ic_cfg.h defines CONFIG_P2P_PS_NOA_USE_MACID_SLEEP for 8822B (etc.) when
+# CONFIG_P2P_PS is on; it is not always mirrored into autoconf.h.
+ifeq ($(CONFIG_RTL8822B), y)
+ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_P2P_PS' $(src)/include/autoconf.h 2>/dev/null && echo y),)
+rustflags-y += --cfg config_p2p_ps_noa_use_macid_sleep
+else ifneq ($(filter -DCONFIG_P2P_PS,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+rustflags-y += --cfg config_p2p_ps_noa_use_macid_sleep
+endif
+endif
 ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_P2P_PS_NOA_USE_MACID_SLEEP' $(src)/include/autoconf.h 2>/dev/null && echo y),)
 rustflags-y += --cfg config_p2p_ps_noa_use_macid_sleep
 endif
