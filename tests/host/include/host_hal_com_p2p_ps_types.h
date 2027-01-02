@@ -106,4 +106,18 @@ struct host_adapter {
 	struct host_dvobj dvobj;
 };
 
+u16 host_p2p_ps_offload_stored(void);
+void host_p2p_ps_seed_offload(u16 v);
+struct host_hal_data *host_p2p_ps_get_hal(struct _adapter *a);
+struct host_wdinfo *host_p2p_ps_get_wd(struct _adapter *a);
+struct host_sta_priv *host_p2p_ps_get_stapriv(struct _adapter *a);
+u8 *host_p2p_ps_network_mac(struct _adapter *a);
+struct host_sta_info *rtw_get_stainfo(struct host_sta_priv *sp, u8 *mac);
+u8 rtw_hal_get_port(struct _adapter *a);
+struct host_dvobj *adapter_to_dvobj(struct _adapter *a);
+int rtw_halmac_p2pps(struct host_dvobj *d, PHAL_P2P_PS_PARA p);
+int rtw_mi_buddy_check_fwstate(struct _adapter *a, int s);
+void _rtw_memset(void *p, int v, unsigned n);
+void _rtw_memcpy(void *d, const void *s, unsigned n);
+
 #endif /* HOST_HAL_COM_P2P_PS_TYPES_H */

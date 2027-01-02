@@ -29,6 +29,16 @@ void host_p2p_ps_set_buddy_asoc(u8 v)
 		g_buddy_fwstate &= ~WIFI_ASOC_STATE;
 }
 
+u16 host_p2p_ps_offload_stored(void)
+{
+	return g_adapter.dvobj.hal.p2p_ps_offload;
+}
+
+void host_p2p_ps_seed_offload(u16 v)
+{
+	g_adapter.dvobj.hal.p2p_ps_offload = v;
+}
+
 void host_p2p_ps_set_sta(u8 has_sta, u8 mac_id)
 {
 	g_adapter.stapriv.has_sta = has_sta;

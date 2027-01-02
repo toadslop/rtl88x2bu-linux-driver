@@ -137,6 +137,8 @@ RFPATH_CFLAGS := $(CFLAGS) -I$(ROOT)/include -I$(ROOT)/core \
 	$(if $(wildcard $(ROOT)/rust/hal_com_tsf_reset_host.rs),test-tsf-reset-rust,) \
 	test-ps-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_ps_rsvd_host.rs),test-ps-rsvd-rust,) \
+	test-p2p-ps \
+	$(if $(wildcard $(ROOT)/rust/hal_com_p2p_ps_host.rs),test-p2p-ps-rust,) \
 	test-fw-rsvdpage-h2c test-fw-rsvdpage-h2c-rust \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
@@ -202,6 +204,8 @@ test: test-c test-rust test-rsvd test-rsvd-rust test-chip test-chip-rust test-tr
 	$(if $(wildcard $(ROOT)/rust/hal_com_tsf_reset_host.rs),test-tsf-reset-rust,) \
 	test-ps-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_ps_rsvd_host.rs),test-ps-rsvd-rust,) \
+	test-p2p-ps \
+	$(if $(wildcard $(ROOT)/rust/hal_com_p2p_ps_host.rs),test-p2p-ps-rust,) \
 	test-fw-rsvdpage-h2c test-fw-rsvdpage-h2c-rust \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
@@ -2233,6 +2237,38 @@ test_hal_com_ps_rsvd_rust: test_hal_com_ps_rsvd.c $(PS_RSVD_SHIM) \
 	$(CC) $(CFLAGS) -I../include -DRUST_HAL_COM_PS_RSVD_ORACLE -o $@ \
 		test_hal_com_ps_rsvd.c $(PS_RSVD_SHIM) $(PS_RSVD_ORACLE) \
 		librust_hal_com_ps_rsvd.a
+endif
+
+P2P_PS_SHIM := hal_com_p2p_ps_shim.c
+P2P_PS_ORACLE := hal_com_p2p_ps_c_oracle.c
+P2P_PS_CFLAGS := -DCONFIG_P2P_PS -DRTW_HALMAC \
+	-DCONFIG_P2P_PS_NOA_USE_MACID_SLEEP
+RUST_P2P_PS := $(ROOT)/rust/hal_com_p2p_ps_host.rs
+
+test-p2p-ps: test_hal_com_p2p_ps
+	./test_hal_com_p2p_ps
+
+test_hal_com_p2p_ps: test_hal_com_p2p_ps.c $(P2P_PS_SHIM) $(P2P_PS_ORACLE)
+	$(CC) $(CFLAGS) -I../include $(P2P_PS_CFLAGS) -o $@ test_hal_com_p2p_ps.c \
+		$(P2P_PS_SHIM) $(P2P_PS_ORACLE)
+
+ifneq ($(wildcard $(RUST_P2P_PS)),)
+librust_hal_com_p2p_ps.a: $(RUST_P2P_PS)
+	rustc --edition 2021 -C opt-level=2 -C overflow-checks=on \
+		--cfg config_p2p_ps --cfg rtw_halmac \
+		--cfg config_p2p_ps_noa_use_macid_sleep \
+		--cfg host_hal_com_p2p_ps_test \
+		--crate-type staticlib $(RUST_P2P_PS) -o $@
+
+test-p2p-ps-rust: test_hal_com_p2p_ps_rust
+	./test_hal_com_p2p_ps_rust
+
+test_hal_com_p2p_ps_rust: test_hal_com_p2p_ps.c $(P2P_PS_SHIM) $(P2P_PS_ORACLE) \
+		librust_hal_com_p2p_ps.a
+	$(CC) $(CFLAGS) -I../include $(P2P_PS_CFLAGS) \
+		-DRUST_HAL_COM_P2P_PS_ORACLE -o $@ \
+		test_hal_com_p2p_ps.c $(P2P_PS_SHIM) $(P2P_PS_ORACLE) \
+		librust_hal_com_p2p_ps.a
 endif
 
 test-fw-rsvdpage-h2c: test_hal_com_fw_rsvdpage_h2c
