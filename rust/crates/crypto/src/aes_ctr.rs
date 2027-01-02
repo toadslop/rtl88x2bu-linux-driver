@@ -36,7 +36,7 @@ mod bindings {
 
 #[cfg(not(host_crypto_test))]
 mod bindings {
-    include!("bindings/generated.rs");
+    include!("../../../bindings/generated.rs");
 }
 
 use bindings::{aes_encrypt, aes_encrypt_deinit, aes_encrypt_init, AES_BLOCK_SIZE};
@@ -132,4 +132,78 @@ pub extern "C" fn aes_128_ctr_encrypt(
 #[no_mangle]
 pub extern "C" fn rtw_rust_aes_ctr_probe() -> c_int {
     AES_BLOCK_SIZE as c_int
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/aes_ctr_vectors.json) drive both C ABI shims.
+    #[test]
+    fn l2_vectors() {
+        let doc = testvec::parse(&testvec::load("aes_ctr_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            let name = v.get("name").expect("name").as_str();
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let nonce = testvec::hex(v.get("nonce").expect("nonce").as_str());
+            let mut data = testvec::hex(v.get("plaintext").expect("plaintext").as_str());
+            let expect_ret = v.get("expect_ret").expect("expect_ret").as_i64();
+            let ret = match v.get("fn").expect("fn").as_str() {
+                "aes_ctr_encrypt" => aes_ctr_encrypt(
+                    key.as_ptr(),
+                    key.len(),
+                    nonce.as_ptr(),
+                    data.as_mut_ptr(),
+                    data.len(),
+                ),
+                "aes_128_ctr_encrypt" => {
+                    aes_128_ctr_encrypt(key.as_ptr(), nonce.as_ptr(), data.as_mut_ptr(), data.len())
+                }
+                other => panic!("unknown vector fn {other}"),
+            };
+            if expect_ret == 0 {
+                assert_eq!(ret, 0, "vector {name}");
+                assert_eq!(
+                    testvec::unhex(&data),
+                    v.get("ciphertext").expect("ciphertext").as_str(),
+                    "vector {name}"
+                );
+            } else {
+                assert_eq!(ret, -1, "vector {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn typed_and_guards() {
+        let key = [0x2bu8; 16];
+        let nonce = [0xf0u8; 16];
+        let mut data = *b"0123456789abcdef";
+
+        // Typed path matches the extern path on the same input.
+        let mut via_typed = data;
+        let k = types::AesKey::try_from_slice(&key).unwrap();
+        let n = types::AesCtrNonce::try_from_slice(&nonce).unwrap();
+        assert!(aes_ctr_encrypt_typed(k, n, &mut via_typed).is_ok());
+        assert_eq!(
+            aes_ctr_encrypt(
+                key.as_ptr(),
+                key.len(),
+                nonce.as_ptr(),
+                data.as_mut_ptr(),
+                data.len()
+            ),
+            0
+        );
+        assert_eq!(data, via_typed);
+
+        // Guards: invalid key length is rejected up front.
+        assert_eq!(
+            aes_ctr_encrypt(key.as_ptr(), 15, nonce.as_ptr(), data.as_mut_ptr(), 1),
+            -1
+        );
+        assert_eq!(rtw_rust_aes_ctr_probe(), AES_BLOCK_SIZE as c_int);
+    }
 }

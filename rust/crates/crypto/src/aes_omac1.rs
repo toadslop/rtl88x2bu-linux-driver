@@ -41,7 +41,7 @@ mod bindings {
 
 #[cfg(not(host_crypto_test))]
 mod bindings {
-    include!("bindings/generated.rs");
+    include!("../../../bindings/generated.rs");
 }
 
 use bindings::{aes_encrypt, aes_encrypt_deinit, aes_encrypt_init, AES_BLOCK_SIZE};
@@ -308,4 +308,86 @@ pub extern "C" fn omac1_aes_256(
 #[no_mangle]
 pub extern "C" fn rtw_rust_aes_omac1_probe() -> c_int {
     AES_BLOCK_SIZE as c_int
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/aes_omac1_vectors.json) drive the C ABI shims.
+    #[test]
+    fn l2_vectors() {
+        let doc = testvec::parse(&testvec::load("aes_omac1_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            let name = v.get("name").expect("name").as_str();
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let parts = match v.hex_part("elements") {
+                elems if !elems.is_empty() => elems,
+                _ => v.hex_part("data"),
+            };
+            let refs: Vec<&[u8]> = parts.iter().map(|p| p.as_slice()).collect();
+            let lens: Vec<usize> = refs.iter().map(|r| r.len()).collect();
+            let num_elem = match v.get("num_elem_override") {
+                Some(n) => n.as_i64() as usize,
+                None => refs.len(),
+            };
+            let addr: [*const u8; 8] = core::array::from_fn(|i| {
+                refs.get(i).map(|r| r.as_ptr()).unwrap_or(core::ptr::null())
+            });
+            let mut mac = [0u8; AesMac::SIZE];
+            let mac_ptr: *mut u8 = if v.get("null_mac").is_some() {
+                core::ptr::null_mut()
+            } else {
+                mac.as_mut_ptr()
+            };
+            let ret = match v.get("fn").expect("fn").as_str() {
+                "omac1_aes_128" => {
+                    omac1_aes_128(key.as_ptr(), refs[0].as_ptr(), refs[0].len(), mac_ptr)
+                }
+                "omac1_aes_256" => {
+                    omac1_aes_256(key.as_ptr(), refs[0].as_ptr(), refs[0].len(), mac_ptr)
+                }
+                "omac1_aes_128_vector" => omac1_aes_128_vector(
+                    key.as_ptr(),
+                    num_elem,
+                    addr.as_ptr(),
+                    lens.as_ptr(),
+                    mac_ptr,
+                ),
+                "omac1_aes_vector" => omac1_aes_vector(
+                    key.as_ptr(),
+                    key.len(),
+                    num_elem,
+                    addr.as_ptr(),
+                    lens.as_ptr(),
+                    mac_ptr,
+                ),
+                other => panic!("unknown vector fn {other}"),
+            };
+            let expect_ret = v.get("expect_ret").expect("expect_ret").as_i64();
+            if expect_ret == 0 {
+                assert_eq!(ret, 0, "vector {name}");
+                assert_eq!(
+                    testvec::unhex(&mac),
+                    v.get("mac").expect("mac").as_str(),
+                    "vector {name}"
+                );
+            } else {
+                assert_eq!(ret, -1, "vector {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn fragment_parity() {
+        // OMAC1 over fragments equals OMAC1 over the concatenation.
+        let key = types::AesKey::try_from_slice(&[0x2bu8; 16]).unwrap();
+        let msg = *b"0123456789";
+        let whole = omac1_aes_vector_typed(key, &[&msg]).unwrap();
+        let split = omac1_aes_vector_typed(key, &[&msg[..4], &msg[4..7], &msg[7..]]).unwrap();
+        assert_eq!(whole.as_bytes(), split.as_bytes());
+        assert_eq!(rtw_rust_aes_omac1_probe(), AES_BLOCK_SIZE as c_int);
+    }
 }

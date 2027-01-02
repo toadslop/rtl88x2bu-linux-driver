@@ -2685,8 +2685,6 @@ $(MODULE_NAME)-y += rust/kbuild_stub.o
 $(MODULE_NAME)-y += rust/scaffold.o
 $(MODULE_NAME)-y += rust/ffi.o
 $(MODULE_NAME)-y += rust/domain_types.o
-$(MODULE_NAME)-y += rust/aes_ctr.o
-$(MODULE_NAME)-y += rust/aes_omac1.o
 $(MODULE_NAME)-y += rust/gcmp.o
 $(MODULE_NAME)-y += rust/aes_siv.o
 $(MODULE_NAME)-y += rust/aes_ccm.o
@@ -4051,7 +4049,7 @@ migration-progress:
 #   make rust-check-symbols OLD=/tmp/aes-ctr-c.o NEW=rust/aes_ctr.o
 RUST_CHECK_NM ?= $(if $(filter 1,$(LLVM)),llvm-nm,nm)
 
-.PHONY: rust-check-symbols rust-check-symbols-selftest rust-check-symbols-aes-internal rust-check-symbols-aes-internal-part1 rust-check-symbols-aes-internal-part2 rust-check-symbols-aes-internal-part3 rust-objects-aes-ctr rust-objects-aes-omac1 rust-objects-gcmp rust-objects-aes-siv rust-objects-aes-ccm rust-objects-aes-gcm rust-objects-aes-gcm-c rust-objects-ccmp rust-objects-ccmp-c rust-objects-aes-internal-c rust-objects-aes-internal-enc-c rust-objects-rtw-crypto rust-objects-sha256-c rust-objects-rtw-crypto-wrap rust-objects-rtw-crypto-wrap-c rust-objects-rtw-chplan rust-objects-rtw-chplan-c rust-check-symbols-rtw-chplan rust-objects-rtw-swcrypto rust-objects-rtw-swcrypto-c rust-check-symbols-rtw-swcrypto rust-objects-rtw-ieee80211 rust-objects-rtw-ieee80211-c rust-check-symbols-rtw-ieee80211 rust-objects-rtw-security rust-objects-rtw-security-c rust-check-symbols-rtw-security rust-objects-rtw-security-rest rust-objects-rtw-security-rest-misc-c rust-check-symbols-rtw-security-rest-misc rust-objects-rtw-wlan-util rust-objects-rtw-wlan-util-c rust-check-symbols-rtw-wlan-util
+.PHONY: rust-check-symbols rust-check-symbols-selftest rust-check-symbols-aes-internal rust-check-symbols-aes-internal-part1 rust-check-symbols-aes-internal-part2 rust-check-symbols-aes-internal-part3 rust-objects-gcmp rust-objects-aes-siv rust-objects-aes-ccm rust-objects-aes-gcm rust-objects-aes-gcm-c rust-objects-ccmp rust-objects-ccmp-c rust-objects-aes-internal-c rust-objects-aes-internal-enc-c rust-objects-rtw-crypto rust-objects-sha256-c rust-objects-rtw-crypto-wrap rust-objects-rtw-crypto-wrap-c rust-objects-rtw-chplan rust-objects-rtw-chplan-c rust-check-symbols-rtw-chplan rust-objects-rtw-swcrypto rust-objects-rtw-swcrypto-c rust-check-symbols-rtw-swcrypto rust-objects-rtw-ieee80211 rust-objects-rtw-ieee80211-c rust-check-symbols-rtw-ieee80211 rust-objects-rtw-security rust-objects-rtw-security-c rust-check-symbols-rtw-security rust-objects-rtw-security-rest rust-objects-rtw-security-rest-misc-c rust-check-symbols-rtw-security-rest-misc rust-objects-rtw-wlan-util rust-objects-rtw-wlan-util-c rust-check-symbols-rtw-wlan-util
 rust-check-symbols:
 	@test -n "$(OLD)" && test -n "$(NEW)" || { \
 		echo "Usage: make rust-check-symbols OLD=path/to/old.o NEW=path/to/new.o [ALLOWLIST=path.allow] [ALLOW_VACUOUS=1]"; \
@@ -4060,17 +4058,9 @@ rust-check-symbols:
 		$(if $(ALLOWLIST),--allowlist "$(ALLOWLIST)",) \
 		$(if $(ALLOW_VACUOUS),--allow-vacuous,)
 
-rust-objects-aes-ctr:
-	@test -n "$(KDIR)" || { \
-		echo "Usage: make KDIR=/path/to/rust-enabled-kernel LLVM=1 rust-objects-aes-ctr"; \
-		exit 1; }
-	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) rust/aes_ctr.o
-
-rust-objects-aes-omac1:
-	@test -n "$(KDIR)" || { \
-		echo "Usage: make KDIR=/path/to/rust-enabled-kernel LLVM=1 rust-objects-aes-omac1"; \
-		exit 1; }
-	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) rust/aes_omac1.o
+# rust-objects-aes-ctr / rust-objects-aes-omac1 retired (#2400 slice 1): the
+# units moved into the rtw-crypto workspace crate; their codegen object is
+# built by rust-objects-rtw-crypto.
 
 rust-objects-gcmp:
 	@test -n "$(KDIR)" || { \
@@ -7056,10 +7046,11 @@ rust-check-symbols-rtw-beamforming-txvector-cap: rust-objects-rtw-beamforming-tx
 	$(MAKE) rust-check-symbols OLD=tests/host/beamforming/bf_txvector_cap_kern_c_ref.o NEW=rust/rtw_beamforming.o \
 		ALLOWLIST=docs/rust-migration/scripts/rtw_beamforming_txvector_cap.allow ALLOW_VACUOUS=1
 
-# Smoke test for check-symbols.sh (T1). Builds only rust/aes_ctr.o via kbuild, not the
-# full module. The C reference uses host gcc + HOST_CRYPTO_TEST for speed; production
-# L1 on a swap should compare against a kbuild-produced OLD.o from master.
-rust-check-symbols-selftest: rust-objects-aes-ctr
+# Smoke test for check-symbols.sh (T1). Compiles two C reference objects
+# (aes-ctr and aes-omac1) and exercises match / rename / mismatch / drop
+# paths. Since #2400 slice 1 the former rust/aes_ctr.o fixture lives in the
+# rtw-crypto workspace crate; C-to-C fixtures keep the smoke test hermetic.
+rust-check-symbols-selftest:
 	@set -e; \
 	drop_fixture=docs/rust-migration/scripts/fixtures/omac1_vs_aes_ctr.allow; \
 	rename_fixture=docs/rust-migration/scripts/fixtures/aes_ctr_rename_smoke.allow; \
@@ -7069,14 +7060,14 @@ rust-check-symbols-selftest: rust-objects-aes-ctr
 		-DHOST_CRYPTO_TEST -o "$$tmp_ctr" core/crypto/aes-ctr.c; \
 	gcc -c -Wall -I$(shell pwd)/tests/host/include -I$(shell pwd)/core/crypto \
 		-DHOST_CRYPTO_TEST -o "$$tmp_omac" core/crypto/aes-omac1.c; \
-	NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_ctr" rust/aes_ctr.o; \
-	NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_ctr" rust/aes_ctr.o \
+	NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_ctr" "$$tmp_ctr"; \
+	NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_ctr" "$$tmp_ctr" \
 		--allowlist "$$rename_fixture"; \
-	if NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_omac" rust/aes_ctr.o 2>/dev/null; then \
+	if NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_omac" "$$tmp_ctr" 2>/dev/null; then \
 		echo "rust-check-symbols-selftest: expected mismatch without allowlist" >&2; \
 		exit 1; \
 	fi; \
-	NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_omac" rust/aes_ctr.o \
+	NM=$(RUST_CHECK_NM) ./docs/rust-migration/scripts/check-symbols.sh "$$tmp_omac" "$$tmp_ctr" \
 		--allowlist "$$drop_fixture" --allow-vacuous; \
 	rm -f "$$tmp_ctr" "$$tmp_omac"; \
 	echo "rust-check-symbols-selftest: OK"
