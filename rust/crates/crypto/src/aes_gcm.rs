@@ -35,7 +35,7 @@ mod bindings {
 mod bindings {
     use core::ffi::{c_int, c_void};
 
-    include!("bindings/generated.rs");
+    include!("../../../bindings/generated.rs");
 
     extern "C" {
         pub fn os_memcmp_const(a: *const c_void, b: *const c_void, len: usize) -> c_int;
@@ -218,7 +218,7 @@ fn aes_gcm_init_hash_subkey(key: &[u8], h: &mut [u8; 16]) -> *mut c_void {
         aes_encrypt(aes, h.as_ptr(), h.as_mut_ptr());
         wpa_hexdump_key(
             MSG_EXCESSIVE,
-            b"Hash subkey H for GHASH\0".as_ptr(),
+            c"Hash subkey H for GHASH".as_ptr().cast(),
             h.as_ptr(),
             AES_BLOCK_SIZE as usize,
         );
@@ -263,7 +263,7 @@ fn aes_gcm_ghash(h: &[u8; 16], aad: &[u8], crypt: &[u8], s: &mut [u8; 16]) {
     unsafe {
         wpa_hexdump_key(
             MSG_EXCESSIVE,
-            b"S = GHASH_H(...)\0".as_ptr(),
+            c"S = GHASH_H(...)".as_ptr().cast(),
             s.as_ptr(),
             16,
         );
@@ -344,7 +344,7 @@ pub fn aes_gcm_ad_typed(
     } != 0
     {
         unsafe {
-            wpa_printf(MSG_EXCESSIVE, b"GCM: Tag mismatch\0".as_ptr());
+            wpa_printf(MSG_EXCESSIVE, c"GCM: Tag mismatch".as_ptr().cast());
         }
         return Err(());
     }

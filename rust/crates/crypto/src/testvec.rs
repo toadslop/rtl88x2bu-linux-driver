@@ -47,6 +47,38 @@ extern "C" fn os_malloc(sz: usize) -> *mut core::ffi::c_void {
 #[no_mangle]
 extern "C" fn rtw_mfree(_ptr: *mut core::ffi::c_void, _sz: usize) {}
 
+// The GCMP units read the registry AMSDU mode through an extern the host L2
+// harness resolves from a C shim; cargo tests set the mode on this atomic.
+static AMSDU_MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub(crate) fn set_amsdu_mode(mode: u8) {
+    AMSDU_MODE.store(mode, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[no_mangle]
+extern "C" fn rtw_registrypriv_amsdu_mode(_padapter: *const core::ffi::c_void) -> u8 {
+    AMSDU_MODE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+// Kernel debug externs (aes_gcm): the host L2 harness links C shims; the
+// wpa_printf no-op keeps the same symbol and ignores the C varargs.
+#[no_mangle]
+extern "C" fn wpa_printf(_level: i32, _fmt: *const u8) {}
+
+#[no_mangle]
+extern "C" fn wpa_hexdump_key(_l: i32, _t: *const u8, _b: *const u8, _len: usize) {}
+
+#[no_mangle]
+extern "C" fn os_memcmp_const(a: *const u8, b: *const u8, n: usize) -> i32 {
+    let mut diff = 0u8;
+    unsafe {
+        for i in 0..n {
+            diff |= *a.add(i) ^ *b.add(i);
+        }
+    }
+    (diff != 0) as i32
+}
+
 #[derive(Debug)]
 pub(crate) enum Value {
     Bool(bool),

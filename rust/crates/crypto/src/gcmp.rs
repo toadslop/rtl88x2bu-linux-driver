@@ -243,3 +243,106 @@ pub extern "C" fn gcmp_encrypt(
 pub extern "C" fn rtw_rust_gcmp_probe() -> core::ffi::c_int {
     AES_BLOCK_SIZE as core::ffi::c_int
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/gcmp_vectors.json) drive the C ABI shims; the
+    /// registry AMSDU mode travels through the testvec atomic shim.
+    #[test]
+    fn l2_vectors() {
+        let doc = testvec::parse(&testvec::load("gcmp_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            let name = v.get("name").expect("name").as_str();
+            testvec::set_amsdu_mode(v.get("amsdu_mode").map(|m| m.as_i64() as u8).unwrap_or(0));
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let expect_ret = v.get("expect_ret").expect("expect_ret").as_i64();
+            let adapter: *const Adapter = core::ptr::null();
+            let mut out_len: usize = 0;
+            let out = match v.get("fn").expect("fn").as_str() {
+                "gcmp_encrypt" => {
+                    let frame = testvec::hex(v.get("frame").expect("frame").as_str());
+                    let hdrlen = v.get("hdrlen").expect("hdrlen").as_i64() as usize;
+                    let pn_hex = v.get("pn").map(|p| testvec::hex(p.as_str()));
+                    let pn_ptr = pn_hex
+                        .as_ref()
+                        .map(|h| h.as_ptr())
+                        .unwrap_or(core::ptr::null());
+                    let frame_len = if v.get("null_pn").is_some() {
+                        frame.len() - 8
+                    } else {
+                        frame.len()
+                    };
+                    gcmp_encrypt(
+                        adapter,
+                        key.as_ptr(),
+                        key.len(),
+                        frame.as_ptr(),
+                        frame_len,
+                        hdrlen,
+                        core::ptr::null(),
+                        pn_ptr,
+                        v.get("keyid").map(|k| k.as_i64() as i32).unwrap_or(0),
+                        &mut out_len,
+                    )
+                }
+                "gcmp_decrypt" => {
+                    let hdr = testvec::hex(v.get("hdr").expect("hdr").as_str());
+                    let data = testvec::hex(v.get("data").expect("data").as_str());
+                    gcmp_decrypt(
+                        adapter,
+                        key.as_ptr(),
+                        key.len(),
+                        hdr.as_ptr() as *const Ieee80211Hdr,
+                        data.as_ptr(),
+                        data.len(),
+                        &mut out_len,
+                    )
+                }
+                other => panic!("unknown vector fn {other}"),
+            };
+            assert_eq!(!out.is_null() as i64, expect_ret, "vector {name}");
+            if out.is_null() {
+                continue;
+            }
+            let expect_field = v
+                .get("ciphertext")
+                .or_else(|| v.get("plaintext"))
+                .expect("expected output");
+            let out_slice = unsafe { core::slice::from_raw_parts(out, out_len) };
+            assert_eq!(
+                testvec::unhex(out_slice),
+                expect_field.as_str(),
+                "vector {name}"
+            );
+            rtw_mfree(out as *mut core::ffi::c_void, out_len + 16);
+        }
+    }
+
+    #[test]
+    fn shim_guards() {
+        testvec::set_amsdu_mode(0);
+        let frame = [0u8; 40];
+        let mut out_len: usize = 0;
+        let adapter: *const Adapter = core::ptr::null();
+
+        // Null-pointer and bad-key-length guards return NULL.
+        assert!(gcmp_encrypt(
+            adapter,
+            core::ptr::null(),
+            16,
+            frame.as_ptr(),
+            frame.len(),
+            24,
+            core::ptr::null(),
+            core::ptr::null(),
+            0,
+            &mut out_len
+        )
+        .is_null());
+        assert_eq!(rtw_rust_gcmp_probe(), AES_BLOCK_SIZE as i32);
+    }
+}

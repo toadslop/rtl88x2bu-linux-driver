@@ -63,7 +63,7 @@ pub mod bindings {
 
 #[cfg(not(host_crypto_test))]
 pub mod bindings {
-    include!("bindings/generated.rs");
+    include!("../../../bindings/generated.rs");
 
     #[repr(C, packed)]
     pub struct Ieee80211Hdr {
