@@ -28,6 +28,7 @@ pub struct RsvdPageLocHost {
     pub LocNullData: U8,
     pub LocQosNull: U8,
     pub LocBTQosNull: U8,
+    pub LocApOffloadBCN: U8,
     pub loc_fw_dbg_msg_pkt: U8,
 }
 
