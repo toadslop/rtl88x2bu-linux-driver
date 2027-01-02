@@ -3837,7 +3837,7 @@ exit :
 
 #ifdef CONFIG_P2P_PS
 #ifdef RTW_HALMAC
-/* rtw_set_p2p_ps_offload_cmd — rust/hal_com_p2p_ps.rs (W4-147) */
+/* rtw_set_p2p_ps_offload_cmd — hal/hal_com_rest.c (kernel); rust/hal_com_p2p_ps.rs (W4-147) */
 #endif /* RTW_HALMAC */
 #endif /* CONFIG_P2P */
 
