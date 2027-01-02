@@ -54,6 +54,8 @@ void host_wow_ctrl_clear_wow_bit_on_read(unsigned read_idx);
 void host_wow_ctrl_clear_wake_reason_on_read(unsigned read_idx);
 void host_wow_ctrl_clear_jaguar_disable_on_fe1_read(unsigned read_idx);
 
+void rtw_rust_hal_com_wow_ctrl_msleep(int ms);
+
 u8 rtw_rust_hal_com_wow_check_ctrl(struct _adapter *a, u8 chk_type);
 u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *a, u8 chk_type);
 
