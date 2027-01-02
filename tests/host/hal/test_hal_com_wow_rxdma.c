@@ -12,11 +12,12 @@ static void expect_u32(const char *n, unsigned int g, unsigned int e)
 	}
 }
 
-static u8 run_pause(unsigned int idle_poll)
+static u8 run_pause(unsigned int idle_poll, u8 usb_started)
 {
 	struct _adapter *a = host_wow_rxdma_adapter();
 
 	host_wow_rxdma_reset();
+	host_wow_rxdma_set_usb_started(usb_started);
 	if (idle_poll)
 		host_wow_rxdma_set_idle_on_poll(idle_poll);
 #ifdef RUST_HAL_COM_WOW_RXDMA_RUST
@@ -28,13 +29,11 @@ static u8 run_pause(unsigned int idle_poll)
 
 int main(void)
 {
-	host_wow_rxdma_set_usb_started(_TRUE);
-	expect_u32("succ_ret", run_pause(2), _SUCCESS);
+	expect_u32("succ_ret", run_pause(2, _TRUE), _SUCCESS);
 	expect_u32("succ_polls", host_wow_rxdma_trace.idle_poll_count, 2);
 	expect_u32("succ_stop", host_wow_rxdma_trace.usb_intf_stop_calls, 1);
 
-	host_wow_rxdma_set_usb_started(_FALSE);
-	expect_u32("to_ret", run_pause(0), _FAIL);
+	expect_u32("to_ret", run_pause(0, _FALSE), _FAIL);
 	expect_u32("to_polls", host_wow_rxdma_trace.idle_poll_count, 102);
 	expect_u32("to_start", host_wow_rxdma_trace.usb_intf_start_calls, 1);
 

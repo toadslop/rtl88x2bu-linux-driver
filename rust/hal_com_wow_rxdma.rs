@@ -129,7 +129,10 @@ pub extern "C" fn rtw_rust_hal_com_wow_pause_rx_dma(adapter: *mut c_void) -> U8 
         }
 
         if trycnt < 0 {
+            #[cfg(not(host_hal_com_wow_rxdma_test))]
             let tmp = rtw_rust_hal_com_read16(adapter, REG_RXPKT_NUM.wrapping_add(2));
+            #[cfg(host_hal_com_wow_rxdma_test)]
+            let _ = rtw_rust_hal_com_read16(adapter, REG_RXPKT_NUM.wrapping_add(2));
             #[cfg(not(host_hal_com_wow_rxdma_test))]
             {
                 let hi = ((tmp & 0xff00) >> 8) as U16;
