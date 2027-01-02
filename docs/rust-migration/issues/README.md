@@ -40,6 +40,11 @@ lanes** — disjoint streams (different C files **and** Rust modules, no overlap
 mutable paths) when multiple issues are ready. Use `gh issue list` /
 `gh issue view` — not local markdown — to decide what is ready.
 
+**Crate-first ordering:** extraction issues (draft IDs `C-*`, epic **E13**) are the
+primary near-term deliverable; `find-work.sh` ranks them ahead of other prefixes in
+the ready frontier. See "Crate-first prioritization" in
+[`../rust-migration.md`](../rust-migration.md).
+
 **Epic planning:** `epic-*.md` files describe wave structure and deferred scope.
 They are planning notes, not a substitute for GitHub issue state.
 

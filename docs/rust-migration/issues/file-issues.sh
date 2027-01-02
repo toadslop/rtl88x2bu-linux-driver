@@ -30,6 +30,7 @@ labels=(
   rust-migration
   phase-1
   phase-2
+  phase-3
   wave-0 wave-1 wave-2 wave-3 wave-4 wave-5 wave-6
   regression
   "size/~100"
@@ -41,6 +42,7 @@ for label in "${labels[@]}"; do
   color=0E8A16
   case "$label" in
     phase-2) color=5319E7 ;;
+    phase-3) color=D4C5F9 ;;
     wave-*) color=1D76DB ;;
     size/*) color=FBCA04 ;;
     rust-migration) color=B60205 ;;
@@ -62,6 +64,11 @@ files=(
   epic-10-test-infra.md
   epic-11-architecture.md
   epic-12-distribution.md
+  epic-13-ecosystem.md
+  crate-01-workspace-wlan-types.md
+  crate-02-ieee80211-ie.md
+  crate-03-wlan-crypto.md
+  crate-04-publish-readiness.md
   test-00-test-plan-doc.md
   test-01-symbol-check.md
   test-02-host-crypto-harness.md

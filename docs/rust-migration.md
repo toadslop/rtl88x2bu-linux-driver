@@ -7,7 +7,7 @@ Normative companions:
 - [`rust-migration/architecture.md`](rust-migration/architecture.md) — layers, domain types, unsafe at edges
 - [`rust-migration/test-plan.md`](rust-migration/test-plan.md) — L0–L4 gates (offline-first)
 - [`rust-migration/porting-guide.md`](rust-migration/porting-guide.md) — FFI rules and known C→Rust pitfalls (bindings, cfg parity, panics, NULL contracts)
-- [`rust-migration/ecosystem.md`](rust-migration/ecosystem.md) — adopt external crates, extract standalone libraries (Phase 2+)
+- [`rust-migration/ecosystem.md`](rust-migration/ecosystem.md) — extract standalone crates (prioritized now), adopt external crates (per module, post-parity)
 - [`rust-migration/dev-environment.md`](rust-migration/dev-environment.md) — toolchain, pinned kernel, L0/L3 gotchas (Wave 0 lessons)
 - [`smoke-test.md`](smoke-test.md) — L4 hardware STA checklist only
 
@@ -19,15 +19,23 @@ Port C → Rust in ~200 LOC PRs. Observable behavior must match the C oracle (ch
 
 Exit (USB 8822B default config): no remaining `.c` objects in the module link; STA works on supported USB IDs.
 
+### Crate-first prioritization (active policy)
+
+Community-reusable crates are the **primary near-term deliverable**, not a post-parity afterthought: the audience for standalone 802.11 building blocks (types, IE parse/build, frame crypto) is far larger than the audience for this specific driver. When choosing the next work item, prefer slices that feed an extraction crate (epic **E13**), and **extract that slice into a workspace crate before moving on**. Concretely:
+
+- Crate-lane issues (draft IDs `C-*`) rank first in the ready frontier (`find-work.sh`).
+- Each extraction keeps the parity contract: L0–L2 gates and domain types are unchanged; extraction moves code into `rust/crates/`, it does not relax tests.
+- The remaining kernel-tied port (USB/HAL/os_dep) continues in parallel lanes so Phase 1 exit does not stall — crate work does **not** crowd out all parity work.
+
 ### Phase 2 — Idiomatic Rust
 
 After Phase 1 is green on hardware: RfL safe abstractions, tighter ownership, shrink `unsafe` / `extern "C"` between Rust-only units. Behavior changes only with deliberate test updates.
 
-Per-module **crate adoption** (e.g. `aes`, `sha2` instead of hand-rolled primitives) may start in late Phase 2 once L2 parity tests lock that module — see [`ecosystem.md`](rust-migration/ecosystem.md).
+Per-module **crate adoption** (e.g. `aes`, `sha2` instead of hand-rolled primitives) may start once L2 parity tests lock that module — see [`ecosystem.md`](rust-migration/ecosystem.md).
 
 ### Phase 3 — Ecosystem contribution
 
-Reuse and publish: adopt mature crates.io dependencies where L2 parity holds, and extract standalone crates (`wlan-types`, IE helpers, 802.11 crypto) for the wider Rust community. USB/HAL/`cfg80211` integration stays in the driver. Full criteria and process: [`ecosystem.md`](rust-migration/ecosystem.md).
+Reuse and publish: adopt mature crates.io dependencies where L2 parity holds, and publish the extracted crates (`wlan-types`, `ieee80211-ie`, `wlan-crypto`) from E13 for the wider Rust community. USB/HAL/`cfg80211` integration stays in the driver. Full criteria and process: [`ecosystem.md`](rust-migration/ecosystem.md).
 
 ## Working rules
 

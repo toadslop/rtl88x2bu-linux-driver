@@ -166,6 +166,8 @@ def local_spec_path(draft_id: str) -> str | None:
         glob = f"test-{draft_id[1:].zfill(2)}-*.md" if draft_id[1:].isdigit() else f"test-{draft_id[1:].lower()}-*.md"
     elif draft_id.startswith("A"):
         glob = f"arch-{draft_id[1:].zfill(2)}-*.md" if draft_id[1:].isdigit() else f"arch-{draft_id[1:].lower()}-*.md"
+    elif draft_id.startswith("C"):
+        glob = f"crate-{draft_id.split('-')[-1].zfill(2)}-*.md"
     else:
         glob = f"*{draft_id.lower()}*.md"
     matches = sorted(ISSUE_DIR.glob(glob))
@@ -797,7 +799,9 @@ def wave_sort_key(draft_id: str | None) -> tuple:
             num = int(draft_id.split("-", 1)[1])
         except ValueError:
             pass
-    order = {"T": 0, "A": 1, "W": 2, "R": 3}.get(prefix[0], 4)
+    # Crate-first prioritization: extraction issues (C-*) rank ahead of all
+    # other prefixes so the ready frontier serves the ecosystem lane first.
+    order = {"C": 0, "T": 1, "A": 2, "W": 3, "R": 4}.get(prefix[0], 5)
     return (order, num, draft_id)
 
 
