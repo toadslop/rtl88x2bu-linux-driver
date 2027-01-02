@@ -140,6 +140,7 @@ RFPATH_CFLAGS := $(CFLAGS) -I$(ROOT)/include -I$(ROOT)/core \
 	test-p2p-ps \
 	$(if $(wildcard $(ROOT)/rust/hal_com_p2p_ps_host.rs),test-p2p-ps-rust,) \
 	test-fw-rsvdpage-h2c test-fw-rsvdpage-h2c-rust \
+	test-fw-dbg-h2c \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
 	test-fw-bcn-offload test-fw-bcn-offload-rust \
@@ -207,6 +208,7 @@ test: test-c test-rust test-rsvd test-rsvd-rust test-chip test-chip-rust test-tr
 	test-p2p-ps \
 	$(if $(wildcard $(ROOT)/rust/hal_com_p2p_ps_host.rs),test-p2p-ps-rust,) \
 	test-fw-rsvdpage-h2c test-fw-rsvdpage-h2c-rust \
+	test-fw-dbg-h2c \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
 	test-fw-bcn-offload test-fw-bcn-offload-rust \
@@ -2289,6 +2291,15 @@ librust_hal_com_fw_rsvdpage_h2c.a: $(RUST_FW_RSVDPAGE_H2C)
 test-fw-rsvdpage-h2c-rust: test_hal_com_fw_rsvdpage_h2c_rust
 	./test_hal_com_fw_rsvdpage_h2c_rust
 
+# W4-148: FW debug message packet reserved-page H2C (C oracle L2)
+test-fw-dbg-h2c: test_hal_com_fw_dbg_h2c
+	./test_hal_com_fw_dbg_h2c
+
+test_hal_com_fw_dbg_h2c: test_hal_com_fw_dbg_h2c.c hal_com_fw_dbg_h2c_shim.c \
+		hal_com_fw_dbg_h2c_c_oracle.c
+	$(CC) $(CFLAGS) -I../include -o $@ test_hal_com_fw_dbg_h2c.c \
+		hal_com_fw_dbg_h2c_shim.c hal_com_fw_dbg_h2c_c_oracle.c
+
 FW_AOAC_RSVD_CFLAGS := -DCONFIG_WOWLAN -DCONFIG_GTK_OL -DCONFIG_PNO_SUPPORT
 FW_AOAC_RSVD_SHIM := hal_com_fw_aoac_rsvd_shim.c
 FW_AOAC_RSVD_ORACLE := hal_com_fw_aoac_rsvd_c_oracle.c
@@ -2566,4 +2577,5 @@ clean:
 		test_hal_com_tsf_periodic_rust librust_hal_com_tsf_periodic.a \
 		test_hal_com_msr test_hal_com_msr_rust librust_hal_com_msr.a \
 		test_hal_com_tx_aclt_set test_hal_com_tx_aclt_set_rust \
-		librust_hal_com_tx_aclt_set.a
+		librust_hal_com_tx_aclt_set.a \
+		test_hal_com_fw_dbg_h2c
