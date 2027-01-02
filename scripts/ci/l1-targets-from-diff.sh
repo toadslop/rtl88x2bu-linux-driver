@@ -37,6 +37,8 @@ for path in "${changed[@]}"; do
 	Makefile \
 	| docs/rust-migration/scripts/* \
 	| scripts/ci/* \
+	| scripts/rust-core-build.sh \
+	| rust/crates/* \
 	| .github/workflows/module-l1.yml)
 		FULL_SUITE=1
 		break

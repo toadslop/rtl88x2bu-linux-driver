@@ -11,8 +11,9 @@
     unreachable_pub
 )]
 
-#[path = "domain/types.rs"]
-mod types;
+// Shared domain types come from the rtw-core workspace crate (rust/crates/core),
+// linked once into 88x2bu.ko; see rustflags-y --extern rtw_core in the Makefile.
+use rtw_core as types;
 
 #[path = "ccmp_support.rs"]
 mod support;

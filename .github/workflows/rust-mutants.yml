@@ -1,0 +1,127 @@
+# Weekly mutation testing for the Cargo workspace (rust/crates/).
+#
+# cargo-mutants mutates the source (flipped comparisons, swapped operators,
+# removed calls, …) and reports mutants the test suite does not catch. A
+# surviving mutant means an assertion is weak — the tests pass even though
+# behavior changed.
+#
+# Expensive (each mutant is a rebuild + test run), so this runs on a weekly
+# schedule and via manual dispatch instead of on every PR. When survivors are
+# found, an issue labeled `mutation-testing` is opened (or commented on if one
+# is already open) listing them with their logs.
+
+name: Rust mutation testing
+
+on:
+  schedule:
+    # Sundays 23:00 UTC — Monday morning in Asia/Shanghai.
+    - cron: '0 23 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: 1.83.0
+
+jobs:
+  mutants:
+    name: cargo mutants
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # issues: write is scoped to this job only — it files/updates the
+    # mutation-testing issue with missed-mutant findings.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        run: rustup toolchain install 1.83.0 --profile minimal
+
+      - name: Install cargo-mutants (pinned via install-action)
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2
+        with:
+          tool: cargo-mutants
+
+      - name: cargo mutants (workspace)
+        id: run
+        working-directory: rust/crates
+        # Do not let the step fail the job on survivors: the outcome is read
+        # below and turned into an issue instead.
+        continue-on-error: true
+        run: cargo mutants --workspace --all-features
+
+      - name: Summarize missed mutants
+        id: survivors
+        working-directory: rust/crates
+        run: |
+          if [ ! -f mutants.out/outcomes.json ]; then
+            echo "::error::cargo-mutants produced no outcomes.json"
+            exit 1
+          fi
+          count="$(python3 - <<'EOF'
+          import json
+          data = json.load(open("mutants.out/outcomes.json"))
+          # "MissedMutant" = a mutant the test suite did not catch.
+          missed = [o for o in data["outcomes"] if o.get("summary") == "MissedMutant"]
+          print(len(missed))
+          EOF
+          )"
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          echo "Missed (surviving) mutants: ${count}"
+
+      - name: Ensure the mutation-testing label exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create mutation-testing \
+            --color D93F0B \
+            --description "Surviving cargo-mutants findings: assertions too weak to catch behavior changes" \
+            --force || true
+
+      - name: File or update the mutation-testing issue
+        if: steps.survivors.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURVIVORS: ${{ steps.survivors.outputs.count }}
+        run: |
+          title="cargo-mutants: ${SURVIVORS} missed mutant(s) in rtw-core"
+          body_file="$(mktemp)"
+          {
+            echo "Weekly \`cargo mutants\` run found **${SURVIVORS}** missed (surviving) mutant(s) in \`rust/crates\`."
+            echo ""
+            echo "A missed mutant means the test suite passes even though behavior"
+            echo "changed — the assertion covering it is too weak. Full logs are in the"
+            echo "workflow run artifacts; per-mutant diffs are in \`mutants.out/diff\`."
+            echo ""
+            python3 - <<'EOF'
+          import json
+          data = json.load(open("mutants.out/outcomes.json"))
+          for o in data["outcomes"]:
+              if o.get("summary") == "MissedMutant":
+                  m = o["scenario"]["Mutant"]
+                  print(f"- `{m['name']}`")
+          EOF
+          } >"$body_file"
+
+          existing="$(gh issue list --label mutation-testing --state open --json number --jq 'length')"
+          if [ "${existing}" -eq 0 ]; then
+            gh issue create --title "$title" --label mutation-testing --body-file "$body_file"
+          else
+            number="$(gh issue list --label mutation-testing --state open --json number --jq '.[0].number')"
+            gh issue comment "$number" --body-file "$body_file"
+          fi
+          rm -f "$body_file"
+
+      - name: Upload mutant logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutants-out
+          path: rust/crates/mutants.out/
+          retention-days: 14

@@ -4,6 +4,32 @@ Practical gotchas from bringing up **L0** (`make KDIR=… LLVM=1`) and **L3** (V
 
 Normative build contract: [`../rust-migration.md`](../rust-migration.md). Gates: [`test-plan.md`](test-plan.md).
 
+## Cargo workspace: `rtw-core` (rust/crates/)
+
+The shared domain types (former `rust/domain/types.rs`) live in the **rtw-core**
+crate at `rust/crates/core/` (issue C-01). Kbuild stays authoritative for
+`88x2bu.ko`; the workspace is additive:
+
+- **Kernel build**: `rustflags-y += --extern rtw_core=…` points every Rust
+  Kbuild unit at a single rlib built by [`scripts/rust-core-build.sh`](../../scripts/rust-core-build.sh)
+  with kbuild-mirroring flags (`--target scripts/target.json`,
+  `--sysroot=/dev/null -L $(objtree)/rust`, `RUSTC_BOOTSTRAP=1`, …). The
+  script also extracts the crate's codegen object, which the module links so
+  `88x2bu.ko` carries exactly one copy of the types. The Makefile rule lives
+  at the end of the `ifdef CONFIG_RUST` block; artifacts land in `rust-core/`
+  (gitignored).
+- **Host tooling**: run cargo from `rust/crates/` (the workspace root) —
+  `cargo test -p rtw-core` runs the types' unit tests; `cargo clippy`,
+  `cargo fmt`, `cargo doctor` (nightly), `cargo tree`, … all work because the
+  crate has a real manifest. `rust-toolchain.toml` pins 1.83.0 to match the
+  pinned kernel and CI.
+- **Rules of the road**: `rtw-core` must stay `no_std`, cfg-free, and
+  FFI/bindgen-free (it is compiled once, not per-kernel-config). Keep
+  `publish = false` — it is driver-internal ABI surface, not a released crate.
+  The kernel rlib is rebuilt automatically when `src/lib.rs`, `src/types.rs`,
+  or the script changes; dependent Kbuild units rebuild via their fixdep
+  tracking of the rlib.
+
 ## What is *not* enough
 
 | Tempting shortcut | Why it fails |

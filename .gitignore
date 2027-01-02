@@ -53,3 +53,15 @@ tests/host/debug/test_proc_cal_rust
 tests/host/debug/librust_rtw_debug_proc_cal.a
 tests/host/debug/test_proc_*
 tests/host/debug/librust_*.a
+tests/host/crypto/test_*
+tests/host/crypto/librust_*.a
+tests/host/security/test_*
+tests/host/security/librust_*.a
+tests/host/wlan_util/test_*
+tests/host/wlan_util/librust_*.a
+tests/host/domain/librtw_core.rlib
+librtw_core.rlib
+*.rlib
+rust-core/
+rust/crates/core/build/
+rust/crates/target/

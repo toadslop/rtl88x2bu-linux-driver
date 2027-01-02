@@ -13,6 +13,7 @@ on:
       - 'docs/rust-migration/scripts/**'
       - 'scripts/ci/**'
       - '.github/workflows/module-l1.yml'
+      - 'scripts/rust-core-build.sh'
   pull_request:
 
 env:
@@ -41,6 +42,7 @@ jobs:
               - 'docs/rust-migration/scripts/**'
               - 'scripts/ci/**'
               - '.github/workflows/module-l1.yml'
+              - 'scripts/rust-core-build.sh'
 
       - name: Out of scope — skip L1
         if: steps.filter.outputs.l1 != 'true'

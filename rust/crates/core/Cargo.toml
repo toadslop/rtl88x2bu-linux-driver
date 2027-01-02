@@ -1,0 +1,15 @@
+[package]
+# Package name is `rtw-core` (lib `rtw_core`), not `core`: a crate named `core`
+# would shadow the compiler-provided `core` crate that every kernel Kbuild unit
+# resolves, and kbuild's `--crate-name`/`--extern` wiring cannot disambiguate it.
+# The directory is `core` to keep the layout readable.
+name = "rtw-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0"
+publish = false
+description = "Driver-internal domain types shared by the 88x2bu Rust Kbuild units"
+
+[lib]
+name = "rtw_core"
+path = "src/lib.rs"

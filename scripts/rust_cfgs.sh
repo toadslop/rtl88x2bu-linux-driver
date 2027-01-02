@@ -38,6 +38,11 @@ includes=(
 	"-include" "${srcdir}/include/hal_ic_cfg.h"
 )
 
+# A preprocessor failure here is fatal on purpose: it means the ccflags
+# violate drv_conf.h #error guards (or a header is broken), and silently
+# keeping a stale cfgs file would compile rust units against the wrong cfg
+# set. L1 unit targets that pass unit-specific USER_EXTRA_CFLAGS must keep
+# the flag set drv_conf.h-valid (see rust-objects-rtw-debug-proc-mcc).
 "$cc" -dM -E "$@" "${includes[@]}" -I"${srcdir}/include" -x c /dev/null >"$dM" 2>/dev/null
 
 # Full preprocessor set, including values the sed filter below drops.
@@ -170,8 +175,17 @@ if [ -f "$autoconf" ]; then
 fi
 
 mkdir -p "$(dirname "$out")"
+tmp_out="${out}.tmp.$$"
 {
 	for c in $(printf '%s\n' "${!emit[@]}" | LC_ALL=C sort); do
 		echo "--cfg=$c"
 	done
-} >"$out"
+} >"$tmp_out"
+# Write only on content change: kbuild objects list this file as a make
+# prerequisite, so an unconditional rewrite would force a full rust rebuild
+# on every make even when no cfg changed.
+if [ -f "$out" ] && cmp -s "$tmp_out" "$out"; then
+	rm -f "$tmp_out"
+else
+	mv "$tmp_out" "$out"
+fi

@@ -3912,7 +3912,59 @@ $(RUST_GENERATED_CFGS): $(src)/scripts/rust_cfgs.sh \
 $(shell mkdir -p $(dir $(RUST_GENERATED_CFGS)) && \
 	$(src)/scripts/rust_cfgs.sh --out $(RUST_GENERATED_CFGS) --srcdir $(src) --cc $(CC) -- $(ccflags-y))
 
-$(obj)/rust/%.o: $(RUST_GENERATED_CFGS)
+# C-01: one rtw-core workspace crate (rust/crates/core) replaces the
+# #[path]-duplicated rust/domain/types.rs. Kbuild units resolve it via
+# --extern rtw_core=…; the codegen object carries the single linked copy.
+RTW_CORE_DIR := rust-core
+RTW_CORE_OBJ := $(obj)/$(RTW_CORE_DIR)/rtw_core_kbuild.o
+RTW_CORE_RLIB := $(obj)/$(RTW_CORE_DIR)/librtw_core.rlib
+rustflags-y += --extern rtw_core=$(RTW_CORE_RLIB)
+$(MODULE_NAME)-y += $(RTW_CORE_DIR)/rtw_core_kbuild.o
+
+# Kbuild-derived rustc flags for the core crate: the same base a module rust
+# unit compiles with, minus rustflags-y cfgs/@files (the crate stays cfg-free
+# by policy — see rust/crates/core/README.md). A content-stable stamp records
+# the flag set (same pattern as the rust_cfgs.sh output): the rlib depends on
+# the stamp, so a flag change (kernel config, RUSTFLAGS_MODULE, …) rebuilds
+# the rlib/object exactly like kbuild rebuilds the rust units, while
+# unchanged flags leave the stamp mtime — and the rlib — untouched.
+RTW_CORE_KBUILD_RUSTFLAGS := $(KBUILD_RUSTFLAGS) $(KBUILD_RUSTFLAGS_MODULE) $(RUSTFLAGS_MODULE)
+RTW_CORE_FLAGS_STAMP := $(obj)/$(RTW_CORE_DIR)/.rtw_core_flags
+
+$(RTW_CORE_FLAGS_STAMP): FORCE
+	$(Q)mkdir -p $(obj)/$(RTW_CORE_DIR)
+	$(Q)printf '%s' 'RTW_CORE_KBUILD_RUSTFLAGS=$(RTW_CORE_KBUILD_RUSTFLAGS)' > $(obj)/$(RTW_CORE_DIR)/.flags.tmp; \
+	if cmp -s $(obj)/$(RTW_CORE_DIR)/.flags.tmp $@; then \
+		rm -f $(obj)/$(RTW_CORE_DIR)/.flags.tmp; \
+	else \
+		mv $(obj)/$(RTW_CORE_DIR)/.flags.tmp $@; \
+	fi
+
+$(RTW_CORE_RLIB): $(src)/rust/crates/core/src/lib.rs \
+		$(src)/rust/crates/core/src/types.rs \
+		$(src)/rust/crates/core/Cargo.toml \
+		$(src)/scripts/rust-core-build.sh \
+		$(RTW_CORE_FLAGS_STAMP)
+	$(Q)RTW_CORE_KBUILD_RUSTFLAGS='$(RTW_CORE_KBUILD_RUSTFLAGS)' \
+		$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		--out "$(obj)/$(RTW_CORE_DIR)" --emit rlib
+
+$(RTW_CORE_OBJ): $(RTW_CORE_RLIB)
+	$(Q)$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		--out "$(obj)/$(RTW_CORE_DIR)" --emit obj
+	$(Q)printf 'cmd_rtw_core_kbuild.o := scripts/rust-core-build.sh (generated; no SYMVER CRCs)\n' \
+		> $(obj)/$(RTW_CORE_DIR)/.rtw_core_kbuild.o.cmd
+
+# Every rust Kbuild unit resolves --extern rtw_core=…, with a REAL (not
+# order-only) prerequisite on the rlib so a single `make` rebuilds the rlib
+# and its consumers together before the module link. The same loop carries the
+# RUST_GENERATED_CFGS prerequisite (T21): a recipe-less `$(obj)/rust/%.o: …`
+# pattern rule does not actually merge prerequisites in GNU make, so without
+# this explicit prereq a cfg/macro change rebuilt C but left every rust unit
+# stale (silent C/Rust cfg skew, reproducible via CONFIG_RTW_SW_LED). Safe now
+# that rust_cfgs.sh rewrites the file only on content change. rtw_core_kbuild.o
+# lives outside rust/ so the rust/%.o filter does not match itself.
+$(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): $(RTW_CORE_RLIB) $(RUST_GENERATED_CFGS)))
 
 rustflags-y += @$(RUST_GENERATED_CFGS)
 endif
@@ -6291,9 +6343,14 @@ rust-check-symbols-rtw-debug-proc-phy-cap: rust-objects-rtw-debug-proc-phy-cap-c
 		ALLOWLIST=docs/rust-migration/scripts/rtw_debug_proc_phy_cap.allow ALLOW_VACUOUS=1
 
 # W3-222: host C oracle vs rust/rtw_debug_proc_mcc.o (MCC registry proc setters).
+# The flag set must be drv_conf.h-valid (MCC_MODE requires CONCURRENT_MODE and
+# forbids BT_COEXIST/TDLS) or the T21 cfg generation aborts; CONFIG_MCC_MODE=y
+# feeds -DCONFIG_MCC_MODE to the cfgs generation so the unit compiles with
+# --cfg=config_mcc_mode like the C oracle's -DCONFIG_MCC_MODE.
 rust-objects-rtw-debug-proc-mcc:
 	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-rtw-debug-proc-mcc"; exit 1; }
-	$(MAKE) $(KBUILD_OPTS) CONFIG_MCC_MODE=y USER_EXTRA_CFLAGS=-DCONFIG_MCC_PHYDM_OFFLOAD \
+	$(MAKE) $(KBUILD_OPTS) CONFIG_MCC_MODE=y CONFIG_CONCURRENT_MODE=y CONFIG_BT_COEXIST=n \
+		USER_EXTRA_CFLAGS="-DCONFIG_CONCURRENT_MODE -DCONFIG_MCC_PHYDM_OFFLOAD" \
 		RUSTFLAGS="--cfg config_mcc_phydm_offload" -C $(KSRC) M=$(shell pwd) rust/rtw_debug_proc_mcc.o
 rust-objects-rtw-debug-proc-mcc-c:
 	@mkdir -p tests/host/debug
@@ -6998,6 +7055,8 @@ clean:
 	cd os_dep ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko
 	cd platform ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko
 	cd rust ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko *.rmeta 2>/dev/null || true
+	rm -fr rust-core
+	rm -fr rust/crates/core/build rust/crates/target
 	rm -fr Module.symvers ; rm -fr Module.markers ; rm -fr modules.order
 	rm -fr *.mod.c *.mod *.o .*.cmd *.ko *~
 	rm -fr .tmp_versions

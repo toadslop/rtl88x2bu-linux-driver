@@ -4,10 +4,8 @@
 //! Typed logic uses domain types; `extern "C"` symbols preserve the C ABI for
 //! remaining callers. AES block operations stay in C (`aes-internal*.c`).
 //!
-//! Domain types are included via `#[path]` because Kbuild compiles each `.rs`
-//! as its own crate (same pattern as `domain_types.rs` / `aes_ctr.rs`). That
-//! duplicates type code in `88x2bu.ko` for the pilot; consolidate into a
-//! shared crate or `include!` only if binary size or drift becomes a concern.
+//! Domain types come from the shared `rtw-core` workspace crate
+//! (`rust/crates/core`), linked once into `88x2bu.ko`.
 //!
 //! The `extern "C"` shims are intentionally stricter than C on invalid inputs
 //! (`num_elem == 0`, null pointers, non-zero-length fragments with null data):
@@ -24,8 +22,9 @@
     unreachable_pub
 )]
 
-#[path = "domain/types.rs"]
-mod types;
+// Shared domain types come from the rtw-core workspace crate (rust/crates/core),
+// linked once into 88x2bu.ko; see rustflags-y --extern rtw_core in the Makefile.
+use rtw_core as types;
 
 #[cfg(host_crypto_test)]
 mod bindings {

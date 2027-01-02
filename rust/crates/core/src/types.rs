@@ -117,11 +117,11 @@ impl WifiRate {
         self.0 & 0x7f
     }
 
-    pub fn is_cck(self) -> bool {
+    fn rate_in_table(self, table: &[u8]) -> bool {
         let idx = self.rate_index();
         let mut i = 0;
-        while i < Self::CCK_RATES.len() {
-            if Self::CCK_RATES[i] == idx {
+        while i < table.len() {
+            if table[i] == idx {
                 return true;
             }
             i += 1;
@@ -129,16 +129,12 @@ impl WifiRate {
         false
     }
 
+    pub fn is_cck(self) -> bool {
+        self.rate_in_table(&Self::CCK_RATES)
+    }
+
     pub fn is_ofdm(self) -> bool {
-        let idx = self.rate_index();
-        let mut i = 0;
-        while i < Self::OFDM_RATES.len() {
-            if Self::OFDM_RATES[i] == idx {
-                return true;
-            }
-            i += 1;
-        }
-        false
+        self.rate_in_table(&Self::OFDM_RATES)
     }
 
     pub fn try_from(raw: u8) -> Result<Self, DomainError> {
@@ -687,6 +683,168 @@ mod tests {
         assert_eq!(
             CountryCode::try_from([0u8, b'A']),
             Err(DomainError::InvalidValue)
+        );
+    }
+
+    #[test]
+    fn security_type_from_raw_unchecked_covers_wire_values() {
+        // ABI edge: valid wire values map back; unknown values clamp to
+        // NoPrivacy exactly like the C `security_type_str` fallback.
+        for (raw, expected) in [
+            (0x00, SecurityType::NoPrivacy),
+            (0x01, SecurityType::Wep40),
+            (0x02, SecurityType::Tkip),
+            (0x03, SecurityType::TkipWtMic),
+            (0x04, SecurityType::Aes),
+            (0x05, SecurityType::Wep104),
+            (0x06, SecurityType::Sms4),
+            (0x07, SecurityType::Gcmp),
+            (0x14, SecurityType::Ccmp256),
+            (0x17, SecurityType::Gcmp256),
+            (0x20, SecurityType::BipCmac128),
+            (0x21, SecurityType::BipGmac128),
+            (0x22, SecurityType::BipGmac256),
+            (0x23, SecurityType::BipCmac256),
+        ] {
+            assert_eq!(
+                SecurityType::from_raw_unchecked(raw).to_raw(),
+                expected.to_raw()
+            );
+        }
+        assert_eq!(
+            SecurityType::from_raw_unchecked(0xff).to_raw(),
+            SecurityType::NoPrivacy.to_raw()
+        );
+    }
+
+    #[test]
+    fn security_type_has_type_string_true_for_all_variants() {
+        // has_type_string is reachable on try_from-validated values; every
+        // named variant reports a label. (from_raw_unchecked clamps unknown
+        // raw values to NoPrivacy, so ABI-edge results always report true.)
+        for variant in [
+            SecurityType::NoPrivacy,
+            SecurityType::Wep40,
+            SecurityType::Tkip,
+            SecurityType::TkipWtMic,
+            SecurityType::Aes,
+            SecurityType::Wep104,
+            SecurityType::Sms4,
+            SecurityType::Gcmp,
+            SecurityType::Ccmp256,
+            SecurityType::Gcmp256,
+            SecurityType::BipCmac128,
+            SecurityType::BipGmac128,
+            SecurityType::BipGmac256,
+            SecurityType::BipCmac256,
+        ] {
+            assert!(variant.has_type_string());
+        }
+    }
+
+    #[test]
+    fn wifi_rate_from_raw_unchecked_round_trips() {
+        for raw in [0x02u8, 0x0b, 0x16, 0x0c, 0x6c, 0x82, 0x7f] {
+            let rate = WifiRate::from_raw_unchecked(raw);
+            assert_eq!(rate.to_raw(), raw);
+            assert_eq!(rate.rate_index(), raw & 0x7f);
+        }
+    }
+
+    #[test]
+    fn network_type_from_raw_unchecked_round_trips() {
+        for raw in [0u8, 1, 2, 4, 8, 16, 32, 64, 0x7f] {
+            let nt = NetworkType::from_raw_unchecked(raw);
+            assert_eq!(nt.to_raw(), raw);
+        }
+        assert_eq!(NetworkType::INVALID, NetworkType::try_from(0).unwrap());
+    }
+
+    #[test]
+    fn channel_plan_id_from_raw_unchecked_round_trips() {
+        for raw in [0u8, 4, 0x20, 0x7f] {
+            assert_eq!(ChannelPlanId::from_raw_unchecked(raw).to_raw(), raw);
+        }
+    }
+
+    #[test]
+    fn regulatory_domain_from_raw_unchecked_clamps_to_ww() {
+        for (raw, expected) in [
+            (0u8, RegulatoryDomain::None),
+            (1, RegulatoryDomain::Fcc),
+            (2, RegulatoryDomain::Mkk),
+            (3, RegulatoryDomain::Etsi),
+            (4, RegulatoryDomain::Ic),
+            (5, RegulatoryDomain::Kcc),
+            (6, RegulatoryDomain::Ncc),
+            (7, RegulatoryDomain::Acma),
+            (8, RegulatoryDomain::Chile),
+            (9, RegulatoryDomain::Ukraine),
+            (10, RegulatoryDomain::Mexico),
+            (11, RegulatoryDomain::Cn),
+            (12, RegulatoryDomain::Ww),
+        ] {
+            assert_eq!(
+                RegulatoryDomain::from_raw_unchecked(raw).to_raw(),
+                expected.to_raw()
+            );
+        }
+        // Unknown raw values clamp to Ww, mirroring C regd_str().
+        assert_eq!(
+            RegulatoryDomain::from_raw_unchecked(0xff).to_raw(),
+            RegulatoryDomain::Ww.to_raw()
+        );
+    }
+
+    #[test]
+    fn aes_ctr_nonce_from_bytes_and_as_bytes_round_trip() {
+        let nonce = AesCtrNonce::from_bytes([7u8; AesCtrNonce::SIZE]);
+        assert_eq!(nonce.as_bytes(), &[7u8; AesCtrNonce::SIZE]);
+    }
+
+    #[test]
+    fn aes_mac_from_bytes_and_as_bytes_round_trip() {
+        let mac = AesMac::from_bytes([0x5au8; AesMac::SIZE]);
+        assert_eq!(mac.as_bytes(), &[0x5au8; AesMac::SIZE]);
+        let mut out = [0u8; AesMac::SIZE];
+        mac.write_to_slice(&mut out).unwrap();
+        assert_eq!(out, [0x5au8; AesMac::SIZE]);
+    }
+
+    #[test]
+    fn country_code_from_bytes_unchecked_round_trips() {
+        let cc = CountryCode::from_bytes_unchecked(*b"au");
+        assert_eq!(cc.to_bytes(), *b"au");
+        // ABI edge: no validation — try_from is the checked path.
+        assert_eq!(CountryCode::from_bytes_unchecked(*b"00").to_bytes(), *b"00");
+    }
+
+    #[test]
+    fn bip_gmcs_raw_round_trip() {
+        for gmcs in [
+            BipGmcs::CMAC_128,
+            BipGmcs::GMAC_128,
+            BipGmcs::GMAC_256,
+            BipGmcs::CMAC_256,
+        ] {
+            assert_eq!(BipGmcs::from_raw_unchecked(gmcs.to_raw()), gmcs);
+        }
+        assert_eq!(BipGmcs::CMAC_128.to_raw(), 1 << 8);
+    }
+
+    #[test]
+    fn aes_key_as_bytes_exposes_variant_lengths() {
+        assert_eq!(
+            AesKey::try_from_slice(&[1u8; 16]).unwrap().as_bytes(),
+            &[1u8; 16]
+        );
+        assert_eq!(
+            AesKey::try_from_slice(&[2u8; 24]).unwrap().as_bytes(),
+            &[2u8; 24]
+        );
+        assert_eq!(
+            AesKey::try_from_slice(&[3u8; 32]).unwrap().as_bytes(),
+            &[3u8; 32]
         );
     }
 

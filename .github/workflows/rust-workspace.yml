@@ -1,0 +1,266 @@
+# C-01: manifest-driven Rust checks for the Cargo workspace (rust/crates/).
+#
+# These are the standard, tool-based checks the workspace layout enables
+# (see docs/rust-migration/dev-environment.md "Cargo workspace: rtw-core"):
+#   - cargo fmt --all --check
+#   - cargo clippy --workspace --all-targets -- -D warnings
+#   - cargo nextest run --workspace (unit tests)
+#   - cargo audit (RustSec advisories against rust/crates/Cargo.lock)
+#   - rust-doctor (workspace health scanner; scores 142 curated rules)
+#
+# This is additive to the Kbuild gates in rust-lint.yml / module-l*.yml:
+# the per-file clippy job there stays advisory, the per-file rustfmt check
+# still covers every rust/*.rs Kbuild unit.
+
+name: Rust workspace CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'rust/**'
+      - 'rust-toolchain.toml'
+      - 'Makefile'
+      - '.github/workflows/rust-workspace.yml'
+  # No workflow-level `paths:` on pull_request: these contexts follow the T10
+  # contract used by rust-lint.yml / module-l*.yml — always trigger, then skip
+  # in-job for out-of-scope PRs so required checks report success instead of
+  # waiting forever.
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  cargo-fmt:
+    name: cargo fmt (workspace)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.83.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            workspace:
+              - 'rust/**'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/rust-workspace.yml'
+
+      - name: Out of scope — skip cargo fmt
+        if: steps.filter.outputs.workspace != 'true'
+        run: echo "PR does not touch the Cargo workspace — reporting success without cargo fmt"
+
+      - name: Install rustfmt
+        if: steps.filter.outputs.workspace == 'true'
+        run: rustup toolchain install 1.83.0 --profile minimal --component rustfmt
+
+      - name: cargo fmt --all --check
+        if: steps.filter.outputs.workspace == 'true'
+        working-directory: rust/crates
+        run: cargo fmt --all --check
+
+  cargo-clippy:
+    name: cargo clippy (workspace)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.83.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            workspace:
+              - 'rust/**'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/rust-workspace.yml'
+
+      - name: Out of scope — skip cargo clippy
+        if: steps.filter.outputs.workspace != 'true'
+        run: echo "PR does not touch the Cargo workspace — reporting success without cargo clippy"
+
+      - name: Install clippy
+        if: steps.filter.outputs.workspace == 'true'
+        run: rustup toolchain install 1.83.0 --profile minimal --component clippy
+
+      # Blocking (unlike the advisory per-file clippy in rust-lint.yml): the
+      # workspace is manifest-driven, has no kbuild cfg guesswork, and starts
+      # warning-free.
+      - name: cargo clippy --workspace --all-targets
+        if: steps.filter.outputs.workspace == 'true'
+        working-directory: rust/crates
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  cargo-test:
+    name: cargo nextest (workspace)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.83.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            workspace:
+              - 'rust/**'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/rust-workspace.yml'
+
+      - name: Out of scope — skip tests
+        if: steps.filter.outputs.workspace != 'true'
+        run: echo "PR does not touch the Cargo workspace — reporting success without tests"
+
+      - name: Install rustfmt-capable toolchain (cargo needs rustc)
+        if: steps.filter.outputs.workspace == 'true'
+        run: rustup toolchain install 1.83.0 --profile minimal
+
+      - name: Install cargo-nextest (pinned via install-action)
+        if: steps.filter.outputs.workspace == 'true'
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2
+        with:
+          tool: cargo-nextest
+
+      - name: cargo nextest run --workspace
+        if: steps.filter.outputs.workspace == 'true'
+        working-directory: rust/crates
+        run: cargo nextest run --workspace
+
+  coverage:
+    name: cargo llvm-cov (workspace)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.83.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            workspace:
+              - 'rust/**'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/rust-workspace.yml'
+
+      - name: Out of scope — skip coverage
+        if: steps.filter.outputs.workspace != 'true'
+        run: echo "PR does not touch the Cargo workspace — reporting success without coverage"
+
+      - name: Install llvm-tools for the pinned toolchain
+        if: steps.filter.outputs.workspace == 'true'
+        run: rustup toolchain install 1.83.0 --profile minimal --component llvm-tools-preview
+
+      - name: Install cargo-llvm-cov (pinned via install-action)
+        if: steps.filter.outputs.workspace == 'true'
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2
+        with:
+          tool: cargo-llvm-cov
+
+      # Gate: the workspace is at 100% line coverage today; 90% leaves headroom
+      # for ABI-edge helpers while still failing a unit-level coverage drop.
+      - name: cargo llvm-cov (fail under 90% lines)
+        if: steps.filter.outputs.workspace == 'true'
+        working-directory: rust/crates
+        run: cargo llvm-cov --workspace --summary-only --fail-under-lines 90
+
+  cargo-audit:
+    name: cargo audit (workspace)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            workspace:
+              - 'rust/**'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/rust-workspace.yml'
+
+      - name: Out of scope — skip cargo audit
+        if: steps.filter.outputs.workspace != 'true'
+        run: echo "PR does not touch the Cargo workspace — reporting success without cargo audit"
+
+      # cargo-audit only reads rust/crates/Cargo.lock; the binary from
+      # install-action avoids a MSRV dance with the pinned 1.83 toolchain.
+      - name: Install cargo-audit (pinned via install-action)
+        if: steps.filter.outputs.workspace == 'true'
+        uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2
+        with:
+          tool: cargo-audit
+
+      - name: cargo audit
+        if: steps.filter.outputs.workspace == 'true'
+        working-directory: rust/crates
+        run: cargo audit
+
+  rust-doctor:
+    name: Rust Doctor (workspace)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.83.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          # Baseline scope compares against the base ref, so the shallow
+          # default clone is not enough (see rust-doctor.com/docs/ci-cd).
+          fetch-depth: 0
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            workspace:
+              - 'rust/**'
+              - 'rust-toolchain.toml'
+              - '.github/workflows/rust-workspace.yml'
+
+      - name: Out of scope — skip Rust Doctor
+        if: steps.filter.outputs.workspace != 'true'
+        run: echo "PR does not touch the Cargo workspace — reporting success without Rust Doctor"
+
+      - name: Install clippy (rust-doctor drives cargo clippy)
+        if: steps.filter.outputs.workspace == 'true'
+        run: rustup toolchain install 1.83.0 --profile minimal --component clippy
+
+      # BASE_REF reaches the shell through the environment rather than through
+      # ${{ }} interpolation: a branch name is attacker-controlled text on a
+      # fork pull request (same hardening rust-doctor's own docs use).
+      # Baseline scope needs the workspace to exist at the base; the PR that
+      # introduces it (and any base without rust/crates/) falls back to a full
+      # scan, which is the only meaningful scope there.
+      - name: Rust Doctor scan (baseline scope on PRs)
+        if: steps.filter.outputs.workspace == 'true'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -n "$BASE_REF" ] && git cat-file -e "origin/$BASE_REF:rust/crates/Cargo.toml" 2>/dev/null; then
+            npx -y rust-doctor@latest rust/crates --yes --verbose \
+              --scope baseline --base "origin/$BASE_REF" --blocking error
+          else
+            if [ -n "$BASE_REF" ]; then
+              echo "Base $BASE_REF has no rust/crates workspace — full scan (this PR introduces it)."
+            fi
+            npx -y rust-doctor@latest rust/crates --yes --verbose --blocking error
+          fi
