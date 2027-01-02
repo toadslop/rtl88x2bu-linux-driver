@@ -143,11 +143,7 @@ fn push_hex_x(buf: &mut [u8], pos: &mut usize, n: U8) -> bool {
     push_byte(buf, pos, HEX[lo as usize])
 }
 
-pub unsafe fn set_odm_var_rx_cases(
-    adapter: *mut c_void,
-    e_variable: U32,
-    p_value1: *mut c_void,
-) {
+pub unsafe fn set_odm_var_rx_cases(adapter: *mut c_void, e_variable: U32, p_value1: *mut c_void) {
     // SAFETY: callers pass a valid `adapter`; `adapter_to_phydm` is non-NULL for live adapters.
     unsafe {
         #[cfg(any(host_hal_dm_set_odm_var_rx_test, host_hal_dm_set_odm_var_core_with_rx))]
@@ -163,7 +159,11 @@ pub unsafe fn set_odm_var_rx_cases(
                 let mut out = [0u8; 384];
                 let mut pos = 0usize;
 
-                let _ = push_bytes(&mut out, &mut pos, b"============ Rx Info dump ===================\n");
+                let _ = push_bytes(
+                    &mut out,
+                    &mut pos,
+                    b"============ Rx Info dump ===================\n",
+                );
                 print_line(sel, &out[..pos]);
                 pos = 0;
                 let _ = push_bytes(&mut out, &mut pos, b"is_linked = ");

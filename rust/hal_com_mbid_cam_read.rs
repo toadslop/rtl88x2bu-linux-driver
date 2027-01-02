@@ -82,8 +82,8 @@ fn read_mbssid_cam_inner(adapter: *mut c_void, cam_addr: U8, mac: *mut U8) {
         return;
     }
     unsafe {
-        let poll_cmd = BIT_MBIDCAM_POLL
-            | ((u32::from(cam_addr) & MBIDCAM_ADDR_MASK) << MBIDCAM_ADDR_SHIFT);
+        let poll_cmd =
+            BIT_MBIDCAM_POLL | ((u32::from(cam_addr) & MBIDCAM_ADDR_MASK) << MBIDCAM_ADDR_SHIFT);
         rtw_rust_hal_com_write32(adapter, REG_MBIDCAMCFG_2, poll_cmd);
 
         let mut poll: U8 = 1;

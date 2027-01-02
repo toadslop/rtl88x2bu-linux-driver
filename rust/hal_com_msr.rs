@@ -25,7 +25,8 @@ extern "C" {
 #[cfg(all(config_mi_with_mbssid_cam, config_mbssid_cam))]
 fn net_type_decision(adapter: *mut c_void, net_type: U8) -> U8 {
     let hw_port = unsafe { rtw_rust_hal_com_msr_hw_port(adapter) };
-    if hw_port == HW_PORT0 && unsafe { rtw_get_mbid_cam_entry_num(adapter) } != 0
+    if hw_port == HW_PORT0
+        && unsafe { rtw_get_mbid_cam_entry_num(adapter) } != 0
         && net_type != _HW_STATE_NOLINK_
     {
         return _HW_STATE_AP_;

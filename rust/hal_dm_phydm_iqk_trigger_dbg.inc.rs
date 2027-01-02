@@ -20,21 +20,11 @@ pub extern "C" fn rtw_phydm_iqk_trigger_dbg(
 ) {
     unsafe {
         let p_dm_odm = rtw_rust_hal_dm_adapter_to_phydm(adapter);
-        #[cfg(any(
-            CONFIG_RTL8822B,
-            CONFIG_RTL8821C,
-            CONFIG_RTL8814B,
-            CONFIG_RTL8822C,
-        ))]
+        #[cfg(any(CONFIG_RTL8822B, CONFIG_RTL8821C, CONFIG_RTL8814B, CONFIG_RTL8822C,))]
         {
             halrf_segment_iqk_trigger(p_dm_odm.cast(), clear, segment);
         }
-        #[cfg(not(any(
-            CONFIG_RTL8822B,
-            CONFIG_RTL8821C,
-            CONFIG_RTL8814B,
-            CONFIG_RTL8822C,
-        )))]
+        #[cfg(not(any(CONFIG_RTL8822B, CONFIG_RTL8821C, CONFIG_RTL8814B, CONFIG_RTL8822C,)))]
         {
             halrf_iqk_trigger(p_dm_odm.cast(), _recovery);
         }

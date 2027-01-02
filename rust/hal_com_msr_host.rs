@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0
 // Host staticlib wrapper for W4-134 MSR L2.
 
-#![allow(dead_code, non_snake_case, non_camel_case_types, non_upper_case_globals)]
+#![allow(
+    dead_code,
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals
+)]
 
 extern "C" {
     fn host_msr_adapter_to_dvobj(adapter: *mut core::ffi::c_void) -> *mut core::ffi::c_void;
@@ -14,7 +19,9 @@ struct HostAdapter {
 }
 
 #[no_mangle]
-pub extern "C" fn rtw_rust_hal_com_adapter_to_dvobj(adapter: *mut core::ffi::c_void) -> *mut core::ffi::c_void {
+pub extern "C" fn rtw_rust_hal_com_adapter_to_dvobj(
+    adapter: *mut core::ffi::c_void,
+) -> *mut core::ffi::c_void {
     unsafe { host_msr_adapter_to_dvobj(adapter) }
 }
 

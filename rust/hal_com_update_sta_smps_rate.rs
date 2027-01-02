@@ -154,7 +154,12 @@ pub extern "C" fn rtw_hal_update_sta_rate_mask(adapter: *mut Adapter, psta: *mut
     if adapter.is_null() || psta.is_null() {
         return;
     }
-    let (a, p) = unsafe { (&*adapter.cast::<HostAdapter>(), &mut *psta.cast::<HostSta>()) };
+    let (a, p) = unsafe {
+        (
+            &*adapter.cast::<HostAdapter>(),
+            &mut *psta.cast::<HostSta>(),
+        )
+    };
     let mut mask = 0u64;
     for i in 0..16 {
         let r = p.bssrateset[i];

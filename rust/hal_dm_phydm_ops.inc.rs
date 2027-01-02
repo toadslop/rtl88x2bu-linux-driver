@@ -11,8 +11,7 @@ struct RtwHalDmStaRaFields {
     is_vht_enable: u8,
 }
 
-type RecordRaInfoFn =
-    unsafe extern "C" fn(*mut c_void, u8, *mut CmnStaInfo, u64);
+type RecordRaInfoFn = unsafe extern "C" fn(*mut c_void, u8, *mut CmnStaInfo, u64);
 
 type FillDescDyntxpwrFn = unsafe extern "C" fn(*mut c_void, *mut u8, u8);
 

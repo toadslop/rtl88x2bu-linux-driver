@@ -45,11 +45,7 @@ unsafe extern "C" {
     #[cfg(config_customer01_smart_antenna)]
     fn phydm_pathb_q_matrix_rotate_en(dm: *mut DmStruct);
     #[cfg(CONFIG_RTL8814B)]
-    fn config_phydm_trx_mode_8814b(
-        dm: *mut DmStruct,
-        txpath: U32,
-        rxpath: U32,
-    ) -> U8;
+    fn config_phydm_trx_mode_8814b(dm: *mut DmStruct, txpath: U32, rxpath: U32) -> U8;
     #[cfg(CONFIG_RTL8814B)]
     fn config_phydm_trx_mode_ext_8814b(
         dm: *mut DmStruct,

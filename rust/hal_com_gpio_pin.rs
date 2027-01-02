@@ -21,11 +21,7 @@ extern "C" {
     #[cfg(CONFIG_RTL8192F)]
     fn rtw_rust_hal_com_gpio_pin_input_8192f(adapter: *mut c_void, index: *mut U8);
     #[cfg(not(CONFIG_RTL8192F))]
-    fn rtw_rust_hal_com_gpio_pin_invalid_output(
-        adapter: *mut c_void,
-        index: U8,
-        outputval: U8,
-    );
+    fn rtw_rust_hal_com_gpio_pin_invalid_output(adapter: *mut c_void, index: U8, outputval: U8);
     #[cfg(not(CONFIG_RTL8192F))]
     fn rtw_rust_hal_com_gpio_pin_invalid_input(adapter: *mut c_void, index: U8);
 }
