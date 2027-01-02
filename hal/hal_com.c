@@ -3715,20 +3715,7 @@ const char *const _h2c_msr_role_str[] = {
 
 #ifdef CONFIG_FW_MULTI_PORT_SUPPORT
 /* rtw_hal_set_default_port_id_cmd / rtw_set_default_port_id — rust/hal_com_dft_port.rs (W4-131) */
-s32 rtw_set_ps_rsvd_page(_adapter *adapter)
-{
-	s32 ret = _SUCCESS;
-	u16 media_status_rpt = RT_MEDIA_CONNECT;
-	struct pwrctrl_priv *pwrctl = adapter_to_pwrctl(adapter);
-
-	if (adapter->iface_id == pwrctl->fw_psmode_iface_id)
-		return ret;
-
-	rtw_hal_set_hwreg(adapter, HW_VAR_H2C_FW_JOINBSSRPT,
-			  (u8 *)&media_status_rpt);
-
-	return ret;
-}
+/* rtw_set_ps_rsvd_page — rust/hal_com_ps_rsvd.rs (W4-146) */
 
 #if 0
 _adapter * _rtw_search_dp_iface(_adapter *adapter)

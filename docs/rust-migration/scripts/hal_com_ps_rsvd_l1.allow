@@ -1,0 +1,17 @@
+# W4-146: L1 under concurrent multi-port (CONFIG_FW_MULTI_PORT_SUPPORT).
+# Includes hal_com.allow drops; customer STR HAL exports exist in L1 OLD ref
+# but are not in rust/hal_com.o for this profile.
+drop hal_com_config_channel_plan
+drop c2h_customer_str_rpt_hdl
+drop c2h_customer_str_rpt_2_hdl
+drop rtw_hal_h2c_customer_str_req
+drop rtw_hal_customer_str_write
+drop rtw_hal_h2c_customer_str_write
+drop rtw_hal_customer_str_read
+drop dump_hw_rate_map_test
+drop _HDATA_RATE
+drop dump_chip_info_format
+drop rtw_dump_fw_info_format
+drop dump_tx_aclt_force_val_format
+drop dump_tx_aclt_confs_format
+drop dump_hal_spec_format

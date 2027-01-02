@@ -2928,6 +2928,17 @@ endif
 ifneq ($(_rust_cfg_fw_multi_port),)
 rustflags-y += --cfg config_fw_multi_port_support
 endif
+# rust-objects-hal-com-c runs outside KERNELRELEASE; detect multi-port for L1 OLD refs.
+_rust_cfg_fw_multi_port_l1 :=
+ifeq ($(_rust_cfg_fw_multi_port),y)
+_rust_cfg_fw_multi_port_l1 := y
+endif
+ifneq ($(filter -DCONFIG_FW_MULTI_PORT_SUPPORT,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+_rust_cfg_fw_multi_port_l1 := y
+endif
+ifneq ($(filter -DCONFIG_CONCURRENT_MODE,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+_rust_cfg_fw_multi_port_l1 := y
+endif
 _rust_cfg_fw_offload_param_init :=
 ifneq ($(filter -DCONFIG_FW_OFFLOAD_PARAM_INIT,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
 _rust_cfg_fw_offload_param_init := y
@@ -3595,7 +3606,8 @@ ifneq ($(_rust_cfg_rtw_per_cmd_fw),)
 rustflags-y += --cfg rtw_per_cmd_support_fw
 endif
 HAL_COM_L1_REQ_PER_RPT := $(if $(_rust_cfg_rtw_per_cmd_fw),tests/host/hal/hal_com_req_per_rpt_l1_ref.o,)
-HAL_COM_L1_DFT_PORT := $(if $(_rust_cfg_fw_multi_port),tests/host/hal/hal_com_dft_port_l1_ref.o,)
+HAL_COM_L1_DFT_PORT := $(if $(_rust_cfg_fw_multi_port_l1),tests/host/hal/hal_com_dft_port_l1_ref.o,)
+HAL_COM_L1_PS_RSVD := $(if $(_rust_cfg_fw_multi_port_l1),tests/host/hal/hal_com_ps_rsvd_l1_ref.o,)
 HAL_COM_L1_BTC_WL_PORT :=
 ifeq ($(_rust_cfg_fw_multi_port),y)
 ifeq ($(_rust_cfg_bt_coexist),y)
@@ -5243,6 +5255,13 @@ rust-check-symbols-rtw-sreset: rust-objects-rtw-sreset-c rust-objects-rtw-sreset
 rust-objects-hal-com:
 	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-hal-com"; exit 1; }
 	$(MAKE) $(KBUILD_OPTS) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y -C $(KSRC) M=$(shell pwd) rust/hal_com.o
+# W4-146: multi-port profile for PS rsvd L1 (NEW must export rtw_set_ps_rsvd_page).
+_hal_com_l1_multi_port_cflags := -DCONFIG_CONCURRENT_MODE
+rust-objects-hal-com-ps-rsvd-l1:
+	@test -n "$(KDIR)" || { echo "Usage: make KDIR=… LLVM=1 rust-objects-hal-com-ps-rsvd-l1"; exit 1; }
+	$(MAKE) $(KBUILD_OPTS) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		USER_EXTRA_CFLAGS='$(_hal_com_l1_multi_port_cflags)' \
+		-C $(KSRC) M=$(shell pwd) rust/hal_com.o
 
 # W4-123: L1 OLD ref for rtw_hal_switch_gpio_wl_ctrl (rust-objects-hal-com-c runs outside KERNELRELEASE).
 _rust_cfg_gpio_wakeup_l1 :=
@@ -5279,6 +5298,16 @@ ifneq ($(shell grep -Eq '^\s*#\s*define\s+CONFIG_TSF_RESET_OFFLOAD\b' include/au
 _rust_cfg_tsf_reset_offload_l1 := y
 endif
 HAL_COM_L1_TSF_RESET_REF := $(if $(_rust_cfg_tsf_reset_offload_l1),tests/host/hal/hal_com_tsf_reset_l1_ref.o,)
+# W4-146: L1 OLD ref for rtw_set_ps_rsvd_page (this block runs outside KERNELRELEASE).
+_rust_cfg_fw_multi_port_l1 :=
+ifneq ($(filter -DCONFIG_FW_MULTI_PORT_SUPPORT,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+_rust_cfg_fw_multi_port_l1 := y
+endif
+ifneq ($(filter -DCONFIG_CONCURRENT_MODE,$(ccflags-y) $(USER_EXTRA_CFLAGS) $(EXTRA_CFLAGS)),)
+_rust_cfg_fw_multi_port_l1 := y
+endif
+HAL_COM_L1_DFT_PORT := $(if $(_rust_cfg_fw_multi_port_l1),tests/host/hal/hal_com_dft_port_l1_ref.o,)
+HAL_COM_L1_PS_RSVD := $(if $(_rust_cfg_fw_multi_port_l1),tests/host/hal/hal_com_ps_rsvd_l1_ref.o,)
 HAL_COM_L1_RCR_REF := tests/host/hal/hal_com_rcr_l1_ref.o
 HAL_COM_L1_TSF_IFACE_REF := tests/host/hal/hal_com_tsf_l1_ref.o
 HAL_COM_L1_FW_AOAC_RSVD_REF := tests/host/hal/hal_com_fw_aoac_rsvd_l1_ref.o
@@ -5385,10 +5414,13 @@ ifneq ($(_rust_cfg_rtw_per_cmd_fw),)
 		-o tests/host/hal/hal_com_req_per_rpt_l1_ref.o \
 		tests/host/hal/hal_com_req_per_rpt_l1_ref.c
 endif
-ifneq ($(_rust_cfg_fw_multi_port),)
+ifneq ($(_rust_cfg_fw_multi_port_l1),)
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 		-o tests/host/hal/hal_com_dft_port_l1_ref.o \
 		tests/host/hal/hal_com_dft_port_l1_ref.c
+	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
+		-o tests/host/hal/hal_com_ps_rsvd_l1_ref.o \
+		tests/host/hal/hal_com_ps_rsvd_l1_ref.c
 endif
 ifneq ($(_rust_cfg_mbssid_cam),)
 	gcc -c -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
@@ -5471,6 +5503,7 @@ endif
 		tests/host/hal/hal_com_customer_str_l1_ref.o \
 		$(HAL_COM_L1_REQ_PER_RPT) \
 		$(HAL_COM_L1_DFT_PORT) \
+		$(HAL_COM_L1_PS_RSVD) \
 		$(HAL_COM_L1_MBID_CAM_REF) \
 		$(HAL_COM_L1_GPIO_WAKEUP_REF) \
 		$(if $(_rust_cfg_gpio_wakeup_l1),tests/host/hal/hal_com_gpio_pin_l1_ref.o,) \
@@ -5489,6 +5522,13 @@ rust-check-symbols-hal-com: rust-objects-hal-com
 	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y rust-objects-hal-com-c
 	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
 		ALLOWLIST=docs/rust-migration/scripts/hal_com.allow ALLOW_VACUOUS=1
+	$(MAKE) rust-check-symbols-hal-com-ps-rsvd
+# W4-146: L1 with CONFIG_FW_MULTI_PORT_SUPPORT (concurrent 8822B).
+rust-check-symbols-hal-com-ps-rsvd: rust-objects-hal-com-ps-rsvd-l1
+	$(MAKE) CONFIG_GPIO_WAKEUP=y CONFIG_GPIO_API=y CONFIG_TSF_RESET_OFFLOAD=y \
+		USER_EXTRA_CFLAGS='$(_hal_com_l1_multi_port_cflags)' rust-objects-hal-com-c
+	$(MAKE) rust-check-symbols OLD=tests/host/hal/hal_com_c_ref.o NEW=rust/hal_com.o \
+		ALLOWLIST=docs/rust-migration/scripts/hal_com_ps_rsvd_l1.allow ALLOW_VACUOUS=1
 
 # W4-10: HALMAC network/beacon ctrl mappers vs rust/hal_halmac.o.
 rust-objects-hal-halmac:
