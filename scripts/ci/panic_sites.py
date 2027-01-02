@@ -168,7 +168,13 @@ def collect_sites(obj: Path) -> set[str]:
 
 
 def all_objects() -> list[Path]:
-    return sorted(p for p in RUST_DIR.glob("*.o") if p.is_file())
+    # Per-unit Kbuild objects under rust/ plus the workspace crate codegen
+    # objects (rust-core/, rust-crypto/, …) that carry units moved into the
+    # cargo workspace (#2400).
+    objs = set(RUST_DIR.glob("*.o"))
+    for p in REPO.glob("rust-*/"):
+        objs.update(p.glob("**/*.o"))
+    return sorted(p for p in objs if p.is_file())
 
 
 def site_key(site: str) -> tuple[str, str, str]:
@@ -218,6 +224,14 @@ def load_baseline() -> set[str]:
     return compact_decode(BASELINE.read_text(encoding="utf-8"))
 
 
+# Workspace crate sources compile into the crate's single codegen object; map
+# edits under rust/crates/<crate>/ onto that object's inventory stem (#2400).
+CRATE_OBJECT_STEMS = {
+    "core": "rtw_core_kbuild",
+    "crypto": "rtw_crypto_kbuild",
+}
+
+
 def touched_stems(base_ref: str | None) -> set[str]:
     if not base_ref:
         return set()
@@ -234,6 +248,10 @@ def touched_stems(base_ref: str | None) -> set[str]:
         p = Path(line.strip())
         if p.suffix == ".rs":
             stems.add(p.stem)
+            if len(p.parts) >= 3 and p.parts[0] == "rust" and p.parts[1] == "crates":
+                crate = p.parts[2]
+                if crate in CRATE_OBJECT_STEMS:
+                    stems.add(CRATE_OBJECT_STEMS[crate])
     return stems
 
 

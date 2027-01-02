@@ -20,6 +20,15 @@ pub(crate) fn hex(s: &str) -> Vec<u8> {
         .collect()
 }
 
+/// Encode bytes as lowercase hex for comparing against vector expectations.
+pub(crate) fn unhex(bytes: &[u8]) -> String {
+    use core::fmt::Write as _;
+    bytes.iter().fold(String::new(), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
+}
+
 #[derive(Debug)]
 pub(crate) enum Value {
     Bool(bool),

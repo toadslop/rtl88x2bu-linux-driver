@@ -38,3 +38,5 @@
 
 #[cfg(test)]
 pub(crate) mod testvec;
+
+pub mod sha256_internal;

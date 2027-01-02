@@ -67,3 +67,6 @@ rust-crypto/
 rust/crates/core/build/
 rust/crates/crypto/build/
 rust/crates/target/
+
+__pycache__/
+*.pyc
