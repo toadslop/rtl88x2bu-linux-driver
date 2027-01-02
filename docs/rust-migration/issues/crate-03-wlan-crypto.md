@@ -5,7 +5,7 @@ type: child
 id: C-03
 epic: E13
 blocked_by: [C-01]
-estimate_loc: 150
+estimate_loc: 300
 ---
 
 ## Goal
@@ -14,7 +14,7 @@ Extract the **self-contained pure slice** of 802.11 CCMP/GCMP security logic int
 a standalone crate — byte-slice in / byte-slice out, no driver types, no
 `extern "C"`, no OS allocator, **no block-cipher dependency**:
 
-- **In scope (pure helpers with frozen L2 vectors):**
+- **In scope (pure helpers, vectors to be frozen first — see Sizing):**
   - [`rust/ccmp_support.rs`](../../../rust/ccmp_support.rs):
     `ccmp_aad_nonce`, `ccmp_aad_nonce_pv1`
   - [`rust/gcmp_support.rs`](../../../rust/gcmp_support.rs): `gcmp_aad_nonce`
@@ -30,12 +30,29 @@ a standalone crate — byte-slice in / byte-slice out, no driver types, no
   `gcmp_decrypt`, `gcmp_encrypt`, probe fns) and any `*const Adapter` /
   `rtw_registrypriv_amsdu_mode` coupling.
 - `rust/crates/wlan-crypto/` — depends on `wlan-types` (path dependency); the
-  frozen L2 AAD/nonce vectors ship as the crate's test suite.
+  frozen AAD/nonce vectors ship as the crate's test suite.
+
+### Sizing
+
+Plan as a **PR stack** under [`plan-stacked-prs`](../../../.cursor/skills/plan-stacked-prs/SKILL.md):
+(1) freeze AAD/nonce vectors + host-callable C oracle, (2) crate extraction +
+driver rewire.
 
 ## Notes
 
-- Parity is the contract: byte-identical AAD/nonce output on all frozen vectors
-  (T5 harness).
+- **No AAD/nonce vectors exist yet.** The existing suites do not cover these
+  helpers: `tests/host/crypto/ccmp_vectors.json` / `gcmp_vectors.json` exercise
+  frame encrypt/decrypt (plus `ccmp_get_pn`), T5 `ccmp_primitive_vectors.json`
+  is AES/xor, and the construct vectors cover `host_ccmp_construct_mic_iv`. The
+  C oracles `ccmp_aad_nonce` / `gcmp_aad_nonce` are `static` in
+  `core/crypto/ccmp.c` / `gcmp.c`, so the current host harness cannot call them.
+  **C-03 must first freeze AAD/nonce vectors** per the characterize → freeze →
+  port rule: export a host-callable C oracle (new exported shim or test build
+  of the static functions), capture vectors including PV1 and AMSDU/QoS header
+  cases, then port against them. That freezing work is part of this issue's
+  stack (PR 1), not assumed existing coverage.
+- Parity is the contract: byte-identical AAD/nonce output on the newly frozen
+  vectors.
 - Driver keeps its `extern "C"` shims and calls the crate API; symbols unchanged
   (L1 green).
 - Scope line: 802.11 frame-security AAD/nonce construction — not a generic
@@ -43,7 +60,9 @@ a standalone crate — byte-slice in / byte-slice out, no driver types, no
 
 ## Acceptance
 
+- Frozen AAD/nonce vectors (incl. PV1, AMSDU/QoS cases) committed with a
+  host-callable C oracle
 - L0 build + L1 symbols green with the crate wired into the driver build
-- L2 AAD/nonce vectors green both via the driver harness and
+- Frozen AAD/nonce vectors green both via the driver harness and
   `cargo test -p wlan-crypto` in isolation
 - No `Adapter`, `extern "C"`, OS-allocator, or AES-block dependency in the crate

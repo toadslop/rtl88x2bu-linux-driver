@@ -4,7 +4,7 @@ labels: [rust-migration, phase-3, size/~100]
 type: child
 id: C-04
 epic: E13
-blocked_by: [C-02, C-03]
+blocked_by: [C-02, C-05]
 estimate_loc: 100
 ---
 
