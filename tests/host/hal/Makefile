@@ -2369,8 +2369,9 @@ test_hal_com_wow_ctrl: test_hal_com_wow_ctrl.c hal_com_wow_ctrl_shim.c \
 
 ifneq ($(wildcard $(ROOT)/rust/hal_com_wow_ctrl_host.rs),)
 RUST_WOW_CTRL := $(ROOT)/rust/hal_com_wow_ctrl_host.rs
+RUST_WOW_CTRL_SRC := $(ROOT)/rust/hal_com_wow_ctrl.rs
 
-librust_hal_com_wow_ctrl.a: $(RUST_WOW_CTRL)
+librust_hal_com_wow_ctrl.a: $(RUST_WOW_CTRL) $(RUST_WOW_CTRL_SRC)
 	rustc --edition 2021 -C opt-level=2 -C overflow-checks=on \
 		--cfg host_hal_com_wow_ctrl_test --cfg config_wowlan \
 		--crate-type staticlib $(RUST_WOW_CTRL) -o $@
