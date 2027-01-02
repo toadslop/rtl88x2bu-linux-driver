@@ -173,3 +173,119 @@ pub extern "C" fn hmac_sha256_vector(
 pub extern "C" fn rtw_rust_sha256_probe() -> c_int {
     SHA256_MAC_LEN as c_int
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/hmac_sha256_vectors.json) drive the typed API.
+    #[test]
+    fn l2_vectors() {
+        let doc = testvec::parse(&testvec::load("hmac_sha256_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            let name = v.get("name").expect("name").as_str();
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let parts = v.hex_part("elements");
+            let refs: Vec<&[u8]> = parts.iter().map(|p| p.as_slice()).collect();
+            let expect_ret = v.get("expect_ret").expect("expect_ret").as_i64();
+            let mut mac = [0u8; SHA256_MAC_LEN];
+            let ret = hmac_sha256_vector_typed(&key, &refs, &mut mac);
+            if expect_ret == 0 {
+                assert!(ret.is_ok(), "vector {name}: expected success");
+                assert_eq!(
+                    testvec::unhex(&mac),
+                    v.get("mac").expect("mac").as_str(),
+                    "vector {name}"
+                );
+            } else {
+                assert!(ret.is_err(), "vector {name}: expected failure");
+            }
+        }
+    }
+
+    #[test]
+    fn extern_shim_guards() {
+        let mut mac = [0u8; SHA256_MAC_LEN];
+        let key = [0x0bu8; 20];
+        let data = b"Hi There";
+        let addr: [*const u8; 1] = [data.as_ptr()];
+        let lens: [usize; 1] = [data.len()];
+
+        assert_eq!(
+            hmac_sha256_vector(
+                key.as_ptr(),
+                key.len(),
+                1,
+                addr.as_ptr(),
+                lens.as_ptr(),
+                mac.as_mut_ptr()
+            ),
+            0
+        );
+        assert_eq!(
+            testvec::unhex(&mac),
+            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+        );
+
+        // Argument guards: >5 elements, null mac, null key, null addr/len.
+        assert_eq!(
+            hmac_sha256_vector(
+                key.as_ptr(),
+                key.len(),
+                6,
+                addr.as_ptr(),
+                lens.as_ptr(),
+                mac.as_mut_ptr()
+            ),
+            -1
+        );
+        assert_eq!(
+            hmac_sha256_vector(
+                key.as_ptr(),
+                key.len(),
+                1,
+                addr.as_ptr(),
+                lens.as_ptr(),
+                core::ptr::null_mut()
+            ),
+            -1
+        );
+        assert_eq!(
+            hmac_sha256_vector(
+                core::ptr::null(),
+                1,
+                1,
+                addr.as_ptr(),
+                lens.as_ptr(),
+                mac.as_mut_ptr()
+            ),
+            -1
+        );
+        assert_eq!(
+            hmac_sha256_vector(
+                key.as_ptr(),
+                key.len(),
+                1,
+                core::ptr::null(),
+                core::ptr::null(),
+                mac.as_mut_ptr()
+            ),
+            -1
+        );
+        assert_eq!(rtw_rust_sha256_probe(), SHA256_MAC_LEN as c_int);
+    }
+
+    #[test]
+    fn typed_edge_paths() {
+        let mut mac = [0u8; SHA256_MAC_LEN];
+        // Long keys (>64 bytes) take the hashed-key path.
+        let key = [0xaau8; 100];
+        assert!(hmac_sha256_vector_typed(&key, &[b"x"], &mut mac).is_ok());
+        // More than 5 parts is rejected up front.
+        let empty: Vec<u8> = Vec::new();
+        let refs: Vec<&[u8]> = vec![&empty; 6];
+        assert!(hmac_sha256_vector_typed(&key, &refs, &mut mac).is_err());
+    }
+}

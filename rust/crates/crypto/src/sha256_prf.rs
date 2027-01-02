@@ -210,3 +210,98 @@ pub extern "C" fn sha256_prf(
 pub extern "C" fn rtw_rust_sha256_prf_probe() -> c_int {
     SHA256_MAC_LEN as c_int
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/sha256_prf_vectors.json) drive the typed API.
+    #[test]
+    fn l2_vectors() {
+        let doc = testvec::parse(&testvec::load("sha256_prf_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            let name = v.get("name").expect("name").as_str();
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let data = v.hex_part("data").into_iter().next().unwrap_or_default();
+            let label = v.get("label").map(|l| l.as_str()).unwrap_or("");
+            let expect_ret = v.get("expect_ret").expect("expect_ret").as_i64();
+            let bits = match v.get("buf_len_bits") {
+                Some(n) => n.as_i64() as usize,
+                None => v.get("buf_len").expect("buf_len").as_i64() as usize * 8,
+            };
+            let mut buf = vec![0u8; (bits + 7) / 8];
+            let ret = sha256_prf_bits_typed(&key, label, &data, &mut buf, bits);
+            if expect_ret == 0 {
+                assert!(ret.is_ok(), "vector {name}: expected success");
+                assert_eq!(
+                    testvec::unhex(&buf),
+                    v.get("out").expect("out").as_str(),
+                    "vector {name}"
+                );
+            } else {
+                assert!(ret.is_err(), "vector {name}: expected failure");
+            }
+        }
+    }
+
+    #[test]
+    fn extern_shim_guards() {
+        let key = [0x11u8; 32];
+        let label = c"FT Derivation";
+        let mut buf = [0u8; 32];
+
+        assert_eq!(
+            sha256_prf(
+                key.as_ptr(),
+                key.len(),
+                label.as_ptr(),
+                core::ptr::null(),
+                0,
+                buf.as_mut_ptr(),
+                32
+            ),
+            0
+        );
+
+        // Argument guards: null buf and null key with nonzero key_len.
+        assert_eq!(
+            sha256_prf_bits(
+                key.as_ptr(),
+                key.len(),
+                core::ptr::null(),
+                core::ptr::null(),
+                0,
+                buf.as_mut_ptr(),
+                32 * 8
+            ),
+            -1
+        );
+        assert_eq!(
+            sha256_prf_bits(
+                core::ptr::null(),
+                1,
+                label.as_ptr(),
+                core::ptr::null(),
+                0,
+                buf.as_mut_ptr(),
+                32 * 8
+            ),
+            -1
+        );
+        assert_eq!(rtw_rust_sha256_prf_probe(), SHA256_MAC_LEN as c_int);
+    }
+
+    #[test]
+    fn typed_edge_paths() {
+        // Output buffer smaller than the requested bit length is rejected.
+        let mut small = [0u8; 4];
+        assert!(sha256_prf_bits_typed(&[0u8; 32], "L", &[], &mut small, 64).is_err());
+
+        // Non-byte-multiple bit lengths take the masking path (127 bits).
+        let mut buf = [0u8; 16];
+        assert!(sha256_prf_bits_typed(&[0u8; 32], "L", &[], &mut buf, 127).is_ok());
+        assert_eq!(buf[15] & 0x01, 0);
+    }
+}
