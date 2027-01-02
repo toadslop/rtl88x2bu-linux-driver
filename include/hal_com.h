@@ -705,6 +705,8 @@ void rtw_hal_set_bcn_rsvdpage_loc_cmd(_adapter *adapter);
 void rtw_hal_get_trx_path(struct dvobj_priv *d, enum rf_type *type,
 			 enum bb_path *tx, enum bb_path *rx);
 #ifdef CONFIG_BEAMFORMING
+u8 rtw_hal_query_txbfer_rf_num(_adapter *adapter);
+u8 rtw_hal_query_txbfee_rf_num(_adapter *adapter);
 #ifdef RTW_BEAMFORMING_VERSION_2
 void rtw_hal_beamforming_config_csirate(PADAPTER adapter);
 #endif
