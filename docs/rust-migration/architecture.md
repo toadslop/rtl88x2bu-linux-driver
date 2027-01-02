@@ -56,7 +56,7 @@ During the mixed C/Rust era, **abi/ffi** exists so remaining C can call Rust (an
 | `unsafe` | Allowed in abi/os shims | Minimize; RfL abstractions |
 | Control flow | Prefer faithful port inside services | Refactor once tests hold |
 | External crates | Hand-rolled ports matching C oracle | Adopt `aes`/`sha2`/… when L2 parity holds; see [`ecosystem.md`](ecosystem.md) |
-| Shared libraries | `#[path]` duplication across Kbuild units | Workspace crates; publish 802.11 helpers — [`ecosystem.md`](ecosystem.md) |
+| Shared libraries | `#[path]` duplication across Kbuild units | Workspace crates now (crate-first policy, [`rust-migration.md`](rust-migration.md)); publish 802.11 helpers — [`ecosystem.md`](ecosystem.md) |
 
 **Important:** “Exact translation” means **same behavior**, not “same untyped shape forever.” A ported function may accept `KeyMaterial` instead of `*const u8` + `len` **if** tests prove identical outputs for all characterized inputs, and an `extern "C"` shim preserves the old symbol for C callers.
 
