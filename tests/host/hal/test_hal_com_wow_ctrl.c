@@ -18,11 +18,26 @@ static void expect_msleep(unsigned count)
 	expect_u32("msleep_ms_sum", host_wow_ctrl_trace.msleep_ms_sum, 20u * count);
 }
 
+static void expect_no_msleep(void)
+{
+	expect_u32("msleep_count", host_wow_ctrl_trace.msleep_count, 0);
+	expect_u32("msleep_ms_sum", host_wow_ctrl_trace.msleep_ms_sum, 0);
+}
+
 #ifdef RUST_HAL_COM_WOW_CTRL_RUST
 #define CHECK(a, t) rtw_rust_hal_com_wow_check_ctrl((a), (t))
 #else
 #define CHECK(a, t) rtw_hal_check_wow_ctrl_c_oracle((a), (t))
 #endif
+
+static u8 run_legacy_enable_ready(void)
+{
+	struct _adapter *a = host_wow_ctrl_adapter();
+
+	host_wow_ctrl_reset();
+	host_wow_ctrl_set_wow_ctrl(WOW_CTRL_BIT1);
+	return CHECK(a, _TRUE);
+}
 
 static u8 run_legacy_enable_success(void)
 {
@@ -41,6 +56,15 @@ static u8 run_legacy_enable_timeout(void)
 	host_wow_ctrl_reset();
 	host_wow_ctrl_set_wow_ctrl(0);
 	return CHECK(a, _TRUE);
+}
+
+static u8 run_legacy_disable_ready(void)
+{
+	struct _adapter *a = host_wow_ctrl_adapter();
+
+	host_wow_ctrl_reset();
+	host_wow_ctrl_set_wow_ctrl(0);
+	return CHECK(a, _FALSE);
 }
 
 static u8 run_legacy_disable_success(void)
@@ -62,6 +86,16 @@ static u8 run_legacy_disable_stuck(void)
 	return CHECK(a, _FALSE);
 }
 
+static u8 run_jaguar_enable_ready(void)
+{
+	struct _adapter *a = host_wow_ctrl_adapter();
+
+	host_wow_ctrl_reset();
+	host_wow_ctrl_set_jaguar(_TRUE);
+	host_wow_ctrl_set_wake_reason(0);
+	return CHECK(a, _TRUE);
+}
+
 static u8 run_jaguar_enable_clear(void)
 {
 	struct _adapter *a = host_wow_ctrl_adapter();
@@ -81,6 +115,17 @@ static u8 run_jaguar_enable_timeout(void)
 	host_wow_ctrl_set_jaguar(_TRUE);
 	host_wow_ctrl_set_wake_reason(0x55);
 	return CHECK(a, _TRUE);
+}
+
+static u8 run_jaguar_disable_ready(void)
+{
+	struct _adapter *a = host_wow_ctrl_adapter();
+
+	host_wow_ctrl_reset();
+	host_wow_ctrl_set_jaguar(_TRUE);
+	host_wow_ctrl_set_fe1_imr(0);
+	host_wow_ctrl_set_rxpkt(0);
+	return CHECK(a, _FALSE);
 }
 
 static u8 run_jaguar_disable_clear(void)
@@ -119,11 +164,17 @@ static u8 run_jaguar_disable_stuck_rxpkt(void)
 
 int main(void)
 {
+	expect_u32("leg_en_ready", run_legacy_enable_ready(), _TRUE);
+	expect_no_msleep();
+
 	expect_u32("leg_en_ok", run_legacy_enable_success(), _TRUE);
 	expect_msleep(1);
 
 	expect_u32("leg_en_to", run_legacy_enable_timeout(), _FALSE);
 	expect_msleep(24);
+
+	expect_u32("leg_dis_ready", run_legacy_disable_ready(), _TRUE);
+	expect_no_msleep();
 
 	expect_u32("leg_dis_ok", run_legacy_disable_success(), _TRUE);
 	expect_msleep(1);
@@ -131,11 +182,17 @@ int main(void)
 	expect_u32("leg_dis_stuck", run_legacy_disable_stuck(), _FALSE);
 	expect_msleep(24);
 
+	expect_u32("jag_en_ready", run_jaguar_enable_ready(), _TRUE);
+	expect_no_msleep();
+
 	expect_u32("jag_en", run_jaguar_enable_clear(), _TRUE);
 	expect_msleep(1);
 
 	expect_u32("jag_en_to", run_jaguar_enable_timeout(), _FALSE);
 	expect_msleep(24);
+
+	expect_u32("jag_dis_ready", run_jaguar_disable_ready(), _TRUE);
+	expect_no_msleep();
 
 	expect_u32("jag_dis_ok", run_jaguar_disable_clear(), _TRUE);
 	expect_msleep(1);
