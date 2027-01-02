@@ -42,7 +42,7 @@ On **pull requests**, L0/L1/L2, `rustfmt`, `module-l3`, `workflows-lint`, and `z
 
 **Translation PRs** that touch driver/build paths still run the full gate jobs when relevant files change. Crypto-only or docs-only PRs skip heavy L3/L0 work but still satisfy required checks.
 
-Repo admins: see [Branch protection](rust-migration/dev-environment.md#branch-protection) in [`dev-environment.md`](rust-migration/dev-environment.md) for Settings steps and `scripts/admin/enable-branch-protection.sh` ([T18](rust-migration/issues/test-18-branch-protection-enable.md) / #1795 baseline; [T19](rust-migration/issues/test-19-branch-protection-extended-checks.md) / #1796 adds `rustfmt` + `module-l3`).
+Repo admins: see [Branch protection](rust-migration/dev-environment.md#branch-protection) in [`dev-environment.md`](rust-migration/dev-environment.md) for Settings steps and `scripts/admin/enable-branch-protection.sh` ([T18](rust-migration/issues/test-18-branch-protection-enable.md) / #1795 baseline; [T19](rust-migration/issues/test-19-branch-protection-extended-checks.md) / #1796 adds `rustfmt` + `module-l3`; the scripts now also carry `workflows-lint` + `zizmor` — see [#2393](https://github.com/toadslop/rtl88x2bu-linux-driver/issues/2393)).
 
 ## Toolchain and environment
 
