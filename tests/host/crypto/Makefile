@@ -7,8 +7,8 @@
 ROOT     := ../../..
 CRYPTO   := $(ROOT)/core/crypto
 HOST_INC := ../include
-RUST_CTR := $(ROOT)/rust/aes_ctr.rs
-RUST_OMAC := $(ROOT)/rust/aes_omac1.rs
+RUST_CTR := $(ROOT)/rust/crates/crypto/src/aes_ctr.rs
+RUST_OMAC := $(ROOT)/rust/crates/crypto/src/aes_omac1.rs
 RUST_GCMP := $(ROOT)/rust/gcmp.rs
 RUST_SIV := $(ROOT)/rust/aes_siv.rs
 RUST_CCM := $(ROOT)/rust/aes_ccm.rs
