@@ -3,7 +3,7 @@
 
 void rtw_set_p2p_ps_offload_cmd_c_oracle(struct _adapter *adapter, u8 p2p_ps_state)
 {
-	struct host_hal_data *hal = host_p2p_ps_get_hal(adapter);
+	u8 *hal_byte = host_p2p_ps_get_hal(adapter);
 	struct host_wdinfo *pwdinfo = host_p2p_ps_get_wd(adapter);
 	u8 *cur_network_mac = host_p2p_ps_network_mac(adapter);
 	struct host_sta_priv *pstapriv = host_p2p_ps_get_stapriv(adapter);
@@ -14,7 +14,8 @@ void rtw_set_p2p_ps_offload_cmd_c_oracle(struct _adapter *adapter, u8 p2p_ps_sta
 	u8 hw_port = rtw_hal_get_port(adapter);
 
 	_rtw_memset(&p2p_ps_para, 0, sizeof(HAL_P2P_PS_PARA));
-	_rtw_memcpy((&p2p_ps_para), &hal->p2p_ps_offload, sizeof(hal->p2p_ps_offload));
+	if (hal_byte)
+		_rtw_memcpy(&p2p_ps_para, hal_byte, 1);
 
 	(&p2p_ps_para)->p2p_port_id = hw_port;
 	(&p2p_ps_para)->p2p_group = 0;
@@ -80,5 +81,6 @@ void rtw_set_p2p_ps_offload_cmd_c_oracle(struct _adapter *adapter, u8 p2p_ps_sta
 		status = rtw_halmac_p2pps(adapter_to_dvobj(adapter), (&p2p_ps_para));
 		(void)status;
 	}
-	_rtw_memcpy(&hal->p2p_ps_offload, (&p2p_ps_para), sizeof(hal->p2p_ps_offload));
+	if (hal_byte)
+		*hal_byte = *(u8 *)&p2p_ps_para;
 }
