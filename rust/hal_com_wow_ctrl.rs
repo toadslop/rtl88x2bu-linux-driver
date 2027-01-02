@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 // WOW enable/disable control check from hal_com_rest.c (W4-150).
 
-use core::ffi::c_void;
+use core::ffi::{c_int, c_void};
 
 type U8 = u8;
 type U32 = u32;
@@ -21,7 +21,7 @@ const _FALSE: U8 = 0;
 extern "C" {
     fn rtw_rust_hal_com_read8(adapter: *mut c_void, addr: U32) -> U8;
     fn rtw_rust_hal_com_read32(adapter: *mut c_void, addr: U32) -> U32;
-    fn rtw_rust_hal_com_wow_ctrl_msleep(ms: U8);
+    fn rtw_rust_hal_com_wow_ctrl_msleep(ms: c_int);
     fn rtw_rust_hal_com_wow_ctrl_is_jaguar2_or_3(adapter: *mut c_void) -> U8;
     #[cfg(not(host_hal_com_wow_ctrl_test))]
     fn rtw_rust_hal_com_wow_ctrl_log_start(tag: U8, val: U8, a: U32, b: U32);
