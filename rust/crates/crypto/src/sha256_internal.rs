@@ -310,3 +310,122 @@ pub extern "C" fn sha256_done(md: *mut Sha256State, out: *mut u8) -> c_int {
     let out_slice = unsafe { core::slice::from_raw_parts_mut(out, SHA256_MAC_LEN) };
     sha256_done_inner(unsafe { &mut *md }, out_slice)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    fn fresh() -> Sha256State {
+        Sha256State {
+            length: 0,
+            state: [0; 8],
+            curlen: 0,
+            buf: [0; SHA256_BLOCK_SIZE],
+        }
+    }
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/sha256_internal_vectors.json) drive the typed API.
+    #[test]
+    fn l2_vectors() {
+        let doc = testvec::parse(&testvec::load("sha256_internal_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            let name = v.get("name").expect("name").as_str();
+            let parts = match v.hex_part("elements") {
+                elems if !elems.is_empty() => elems,
+                _ => v.hex_part("data"),
+            };
+            let refs: Vec<&[u8]> = parts.iter().map(|p| p.as_slice()).collect();
+            let expect_ret = v.get("expect_ret").expect("expect_ret").as_i64();
+            let mut mac = [0u8; SHA256_MAC_LEN];
+            let ret = sha256_vector_typed(&refs, &mut mac);
+            if expect_ret == 0 {
+                assert!(ret.is_ok(), "vector {name}: expected success");
+                assert_eq!(
+                    testvec::unhex(&mac),
+                    v.get("mac").expect("mac").as_str(),
+                    "vector {name}"
+                );
+            } else {
+                assert!(ret.is_err(), "vector {name}: expected failure");
+            }
+        }
+    }
+
+    #[test]
+    fn extern_shims() {
+        let mut mac = [0u8; SHA256_MAC_LEN];
+        let data = b"abc";
+        let addr: [*const u8; 1] = [data.as_ptr()];
+        let lens: [usize; 1] = [data.len()];
+
+        assert_eq!(
+            sha256_vector(1, addr.as_ptr(), lens.as_ptr(), mac.as_mut_ptr()),
+            0
+        );
+        assert_eq!(
+            testvec::unhex(&mac),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+
+        // Argument guards: null mac, null addr/len with elements, empty input.
+        assert_eq!(
+            sha256_vector(1, addr.as_ptr(), lens.as_ptr(), core::ptr::null_mut()),
+            -1
+        );
+        assert_eq!(
+            sha256_vector(1, core::ptr::null(), core::ptr::null(), mac.as_mut_ptr()),
+            -1
+        );
+        assert_eq!(
+            sha256_vector(0, core::ptr::null(), core::ptr::null(), mac.as_mut_ptr()),
+            0
+        );
+        assert_eq!(rtw_rust_sha256_internal_probe(), SHA256_MAC_LEN as c_int);
+    }
+
+    #[test]
+    fn process_done_shims() {
+        let mut md = fresh();
+        sha256_init(&mut md);
+        assert_eq!(sha256_process(&mut md, b"abc".as_ptr(), 3), 0);
+        let mut out = [0u8; SHA256_MAC_LEN];
+        assert_eq!(sha256_done(&mut md, out.as_mut_ptr()), 0);
+        assert_eq!(
+            testvec::unhex(&out),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+
+        // Null guards and the zero-length slice shortcut.
+        assert_eq!(sha256_process(core::ptr::null_mut(), b"a".as_ptr(), 1), -1);
+        assert_eq!(sha256_process(&mut md, core::ptr::null(), 0), 0);
+        assert_eq!(sha256_process(&mut md, core::ptr::null(), 1), -1);
+        assert_eq!(sha256_done(core::ptr::null_mut(), out.as_mut_ptr()), -1);
+        assert_eq!(sha256_done(&mut md, core::ptr::null_mut()), -1);
+
+        // _sha256_init: null is a no-op; otherwise resets to the IV.
+        _sha256_init(core::ptr::null_mut());
+        let mut md2 = fresh();
+        _sha256_init(&mut md2);
+        assert_eq!(md2.state[0], 0x6a09e667);
+    }
+
+    #[test]
+    fn internal_error_paths_and_padding() {
+        // curlen beyond the block size trips both internal guards.
+        let mut bad = fresh();
+        bad.curlen = SHA256_BLOCK_SIZE as u32;
+        let mut mac = [0u8; SHA256_MAC_LEN];
+        assert_eq!(sha256_process_inner(&mut bad, b"x"), -1);
+        assert_eq!(sha256_done_inner(&mut bad, &mut mac), -1);
+
+        // Tail lengths 57..=63 take the extra-block padding branch.
+        for n in 57..=63 {
+            let mut md = fresh();
+            let data = vec![0xa5u8; n];
+            assert_eq!(sha256_process_inner(&mut md, &data), 0, "len {n}");
+            assert_eq!(sha256_done_inner(&mut md, &mut mac), 0, "len {n}");
+        }
+    }
+}

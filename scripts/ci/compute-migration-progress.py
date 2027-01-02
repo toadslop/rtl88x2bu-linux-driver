@@ -47,8 +47,14 @@ def load_module_objects(objects_text: str) -> list[str]:
     ]
 
 
+def is_rust_object(obj: str) -> bool:
+    # "rust/" Kbuild units plus the workspace crate objects ("rust-core/",
+    # "rust-crypto/", …) linked into the module.
+    return obj.startswith("rust/") or obj.startswith("rust-")
+
+
 def compute_link_mix(objects: list[str]) -> dict[str, int | float]:
-    rust = sum(1 for o in objects if o.startswith("rust/"))
+    rust = sum(1 for o in objects if is_rust_object(o))
     total = len(objects)
     c = total - rust
     rust_pct = round(100.0 * rust / total, 1) if total else 0.0
