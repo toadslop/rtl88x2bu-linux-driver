@@ -13,9 +13,12 @@ estimate_loc: 700
 Create the additive Cargo workspace at `rust/crates/` (Kbuild stays authoritative
 for `88x2bu.ko`) and extract the first standalone crate from it:
 
-- `rust/crates/wlan-types/` — `MacAddr`, cipher/security enums, channel/bandwidth
-  newtypes, validated-buffer pattern, moved from [`rust/domain/types.rs`](../../../rust/domain/types.rs)
-  (~700 lines)
+- `rust/crates/wlan-types/` — the **existing landed surface** of
+  [`rust/domain/types.rs`](../../../rust/domain/types.rs) (~700 lines), moved as-is:
+  `DomainError`, `SecurityType`, `WifiRate`, `NetworkType`, `ChannelPlanId`,
+  `CountryCode`, `RegulatoryDomain`, `BipGmcs`, `AesCtrNonce`, `AesMac`, `AesKey`.
+  Do **not** add new types in this issue (e.g. `MacAddr` from `architecture.md`
+  is aspirational and has not landed — new types need their own issue first).
 - `no_std` by default with an optional `std` feature for host development
 - Unit tests for constructor validation; zero-cost `#[repr(transparent)]` edges
 

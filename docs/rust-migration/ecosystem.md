@@ -104,7 +104,7 @@ Phase 2.
 
 | Crate (working name) | Source in tree | Audience |
 |----------------------|----------------|----------|
-| `wlan-types` | `rust/domain/types.rs` | MAC addresses, cipher enums, channel/bandwidth newtypes — `no_std` + optional `std`. |
+| `wlan-types` | `rust/domain/types.rs` | The file's landed domain-type surface (`DomainError`, `SecurityType`, `WifiRate`, …) — `no_std` + optional `std`. |
 | `ieee80211-ie` | `rtw_ieee80211` (+ later IE builders) | Management-frame IE parse/build without driver globals. |
 | `wlan-crypto` | CCMP/GCMP/Tkip-adjacent paths, `rtw_swcrypto` pure slices | 802.11 security primitives not covered cleanly by generic `aes-gcm` alone. |
 | `wlan-chplan` (optional) | Pure helpers from `rtw_chplan` | Only if separated from Realtek static tables. |
