@@ -13,7 +13,14 @@
 //! Realtek/kernel ABI decisions and are not a stable public API.
 
 #![no_std]
-#![allow(missing_docs)]
+// Reason stated inline (lint_reasons): the Kbuild units this crate feeds
+// build with `-Wmissing_docs` (-Dwarnings), and the shared types keep their
+// docs on the items that are part of the C ABI surface; internals stay
+// undocumented by design.
+#![allow(
+    missing_docs,
+    reason = "kernel-facing surface documents its ABI items in types.rs; internals are intentionally sparse"
+)]
 
 pub mod types;
 

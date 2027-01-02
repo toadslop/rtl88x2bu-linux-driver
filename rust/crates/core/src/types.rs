@@ -117,11 +117,11 @@ impl WifiRate {
         self.0 & 0x7f
     }
 
-    pub fn is_cck(self) -> bool {
+    fn rate_in_table(self, table: &[u8]) -> bool {
         let idx = self.rate_index();
         let mut i = 0;
-        while i < Self::CCK_RATES.len() {
-            if Self::CCK_RATES[i] == idx {
+        while i < table.len() {
+            if table[i] == idx {
                 return true;
             }
             i += 1;
@@ -129,16 +129,12 @@ impl WifiRate {
         false
     }
 
+    pub fn is_cck(self) -> bool {
+        self.rate_in_table(&Self::CCK_RATES)
+    }
+
     pub fn is_ofdm(self) -> bool {
-        let idx = self.rate_index();
-        let mut i = 0;
-        while i < Self::OFDM_RATES.len() {
-            if Self::OFDM_RATES[i] == idx {
-                return true;
-            }
-            i += 1;
-        }
-        false
+        self.rate_in_table(&Self::OFDM_RATES)
     }
 
     pub fn try_from(raw: u8) -> Result<Self, DomainError> {
