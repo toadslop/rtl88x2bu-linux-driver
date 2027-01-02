@@ -17,8 +17,8 @@ RUST_AES_INTERNAL := $(ROOT)/rust/aes_internal.rs
 RUST_CCMP := $(ROOT)/rust/ccmp.rs
 RUST_AES_INTERNAL_ENC := $(ROOT)/rust/aes_internal_enc.rs
 RUST_SHA256 := $(ROOT)/rust/crates/crypto/src/sha256_internal.rs
-RUST_SHA256_PRF := $(ROOT)/rust/sha256_prf.rs
-RUST_SHA256_HMAC := $(ROOT)/rust/sha256.rs
+RUST_SHA256_PRF := $(ROOT)/rust/crates/crypto/src/sha256_prf.rs
+RUST_SHA256_HMAC := $(ROOT)/rust/crates/crypto/src/sha256.rs
 RUST_CRYPTO_WRAP := $(ROOT)/rust/rtw_crypto_wrap.rs
 
 CC      := gcc
@@ -283,7 +283,7 @@ test_aes_internal_rust: test_aes_internal.c librust_aes_internal.a librust_aes_i
 		librust_aes_internal.a librust_aes_internal_enc.a
 
 librust_aes_internal_enc.a: $(RUST_AES_INTERNAL_ENC)
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_AES_INTERNAL_ENC) -o $@
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --cfg host_crypto_test --crate-type staticlib $(RUST_AES_INTERNAL_ENC) -o $@
 
 test-aes-ccm: test-aes-ccm-c test-aes-ccm-rust
 
@@ -326,7 +326,7 @@ test_sha256_internal: test_sha256_internal.c $(C_ORACLE_SHA256_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_sha256_internal.c $(C_ORACLE_SHA256_SRCS)
 
 librust_sha256_internal.a: $(RUST_SHA256)
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_SHA256) -o $@
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --cfg host_crypto_test --crate-type staticlib $(RUST_SHA256) -o $@
 
 test-sha256-internal-rust: test_sha256_internal_rust
 	./test_sha256_internal_rust sha256_internal_vectors.json
@@ -351,7 +351,7 @@ test_sha256_prf: test_sha256_prf.c $(C_ORACLE_SHA256_PRF_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_sha256_prf.c $(C_ORACLE_SHA256_PRF_SRCS)
 
 librust_sha256_prf.a: $(RUST_SHA256_PRF)
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_SHA256_PRF) -o $@
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --cfg host_crypto_test --crate-type staticlib $(RUST_SHA256_PRF) -o $@
 
 test-sha256-prf-rust: test_sha256_prf_rust
 	./test_sha256_prf_rust sha256_prf_vectors.json
@@ -377,7 +377,7 @@ test_hmac_sha256: test_hmac_sha256.c $(C_ORACLE_SHA256_HMAC_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_hmac_sha256.c $(C_ORACLE_SHA256_HMAC_SRCS)
 
 librust_sha256.a: $(RUST_SHA256_HMAC)
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_SHA256_HMAC) -o $@
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --cfg host_crypto_test --crate-type staticlib $(RUST_SHA256_HMAC) -o $@
 
 test-hmac-sha256-rust: test_hmac_sha256_rust
 	./test_hmac_sha256_rust hmac_sha256_vectors.json
@@ -402,7 +402,7 @@ test_rtw_crypto_wrap: test_rtw_crypto_wrap.c $(C_ORACLE_WRAP_SRCS)
 	$(CC) $(WRAP_CFLAGS) -o $@ test_rtw_crypto_wrap.c $(C_ORACLE_WRAP_SRCS)
 
 librust_rtw_crypto_wrap.a: $(RUST_CRYPTO_WRAP)
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_CRYPTO_WRAP) -o $@
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --cfg host_crypto_test --crate-type staticlib $(RUST_CRYPTO_WRAP) -o $@
 
 test-rtw-crypto-wrap-rust: test_rtw_crypto_wrap_rust
 	./test_rtw_crypto_wrap_rust rtw_crypto_wrap_vectors.json
