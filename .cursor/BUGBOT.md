@@ -5,7 +5,8 @@
 These rules apply to:
 
 - **C→Rust translation PRs**: diffs that touch `rust/**`, or that port, replace, or remove C driver code (`*.c`/`*.h`) as part of the migration.
-- **Host L2 harness PRs**: diffs under `tests/host/**` (oracle, shim, vectors, host headers) or Makefile/Kbuild wiring that swaps a C object for a Rust object. These are the C-oracle characterization step from the test plan — freeze C behavior before the Rust port — so review them against the test plan's L2 and oracle rules (`git show <port>^:<file>.c` as the oracle, the kernel Rust function under test, no hand-copied or shared constants). Kernel C-parity and L0–L4 demands beyond the L2 gate do not apply to these PRs.
+- **Host L2 harness PRs (harness-only diffs)**: diffs entirely under `tests/host/**` (oracle, shim, vectors, host headers) with no build wiring changes. These are the C-oracle characterization step from the test plan — freeze C behavior before the Rust port — so review them against the test plan's L2 and oracle rules (`git show <port>^:<file>.c` as the oracle, the kernel Rust function under test, no hand-copied or shared constants). Kernel C-parity and L0–L4 demands beyond the L2 gate do not apply to these PRs.
+- **Makefile/Kbuild object-swap wiring**: changes that swap a C object for a Rust object are translation/L1 work, not harness-only — apply the full translation rules including the L1 symbol-gate checks, and do not grant them the L2-only exemption above.
 
 For docs/CI/config-only changes (e.g. `docs/**`, `.github/**`, `scripts/**`, `.cursor/**`), the C-parity and semantic-equivalence requirements do not apply — there is no C oracle to compare against. Review such changes for clarity, factual correctness, internal consistency, and consistency with the migration docs, and do not demand L0–L4 gate evidence or C-behavior parity. If a mixed PR touches both driver code and docs/config, apply the full rules to the driver-code portion only.
 
