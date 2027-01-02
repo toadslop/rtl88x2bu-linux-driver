@@ -37,6 +37,8 @@ for path in "${changed[@]}"; do
 	Makefile \
 	| docs/rust-migration/scripts/* \
 	| scripts/ci/* \
+	| scripts/rust-core-build.sh \
+	| rust/crates/* \
 	| .github/workflows/module-l1.yml)
 		FULL_SUITE=1
 		break
@@ -446,15 +448,13 @@ for path in "${changed[@]}"; do
 	| rust/ccmp.rs \
 	| rust/ccmp_support.rs \
 	| rust/domain/* \
-	| rust/crates/* \
 	| rust/scaffold.rs \
 	| rust/ffi.rs \
 	| rust/kbuild_stub.rs \
 	| rust/bindings/* \
 	| rust/domain_types.rs \
 	| rust/rtw_crypto_wrap.rs \
-	| rust/rtw_rm_util.rs \
-	| scripts/rust-core-build.sh)
+	| rust/rtw_rm_util.rs)
 		: # Wave 1 crypto / scaffold — no per-module L1 swap target yet
 		;;
 	rust/aes_*.rs \
@@ -464,15 +464,13 @@ for path in "${changed[@]}"; do
 	| rust/ccmp.rs \
 	| rust/ccmp_support.rs \
 	| rust/domain/* \
-	| rust/crates/* \
 	| rust/scaffold.rs \
 	| rust/ffi.rs \
 	| rust/kbuild_stub.rs \
 	| rust/bindings/* \
 	| rust/domain_types.rs \
 	| rust/rtw_crypto_wrap.rs \
-	| rust/rtw_rm_util.rs \
-	| scripts/rust-core-build.sh)
+	| rust/rtw_rm_util.rs)
 		: # Wave 1 crypto / scaffold — no per-module L1 swap target yet
 		;;
 	rust/aes_*.rs \
@@ -482,15 +480,13 @@ for path in "${changed[@]}"; do
 	| rust/ccmp.rs \
 	| rust/ccmp_support.rs \
 	| rust/domain/* \
-	| rust/crates/* \
 	| rust/scaffold.rs \
 	| rust/ffi.rs \
 	| rust/kbuild_stub.rs \
 	| rust/bindings/* \
 	| rust/domain_types.rs \
 	| rust/rtw_crypto_wrap.rs \
-	| rust/rtw_rm_util.rs \
-	| scripts/rust-core-build.sh)
+	| rust/rtw_rm_util.rs)
 		: # Wave 1 crypto / scaffold — no per-module L1 swap target yet
 		;;
 	rust/*)

@@ -3924,9 +3924,14 @@ $(RTW_CORE_OBJ): $(RTW_CORE_RLIB)
 
 # Every rust Kbuild unit resolves --extern rtw_core=…, with a REAL (not
 # order-only) prerequisite on the rlib so a single `make` rebuilds the rlib
-# and its consumers together before the module link. (rtw_core_kbuild.o lives
-# outside rust/ so the rust/%.o filter does not match itself.)
-$(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): $(RTW_CORE_RLIB)))
+# and its consumers together before the module link. The same loop carries the
+# RUST_GENERATED_CFGS prerequisite (T21): a recipe-less `$(obj)/rust/%.o: …`
+# pattern rule does not actually merge prerequisites in GNU make, so without
+# this explicit prereq a cfg/macro change rebuilt C but left every rust unit
+# stale (silent C/Rust cfg skew, reproducible via CONFIG_RTW_SW_LED). Safe now
+# that rust_cfgs.sh rewrites the file only on content change. rtw_core_kbuild.o
+# lives outside rust/ so the rust/%.o filter does not match itself.
+$(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): $(RTW_CORE_RLIB) $(RUST_GENERATED_CFGS)))
 
 rustflags-y += @$(RUST_GENERATED_CFGS)
 endif

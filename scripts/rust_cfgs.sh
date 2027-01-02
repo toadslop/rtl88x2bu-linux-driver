@@ -170,8 +170,17 @@ if [ -f "$autoconf" ]; then
 fi
 
 mkdir -p "$(dirname "$out")"
+tmp_out="${out}.tmp.$$"
 {
 	for c in $(printf '%s\n' "${!emit[@]}" | LC_ALL=C sort); do
 		echo "--cfg=$c"
 	done
-} >"$out"
+} >"$tmp_out"
+# Write only on content change: kbuild objects list this file as a make
+# prerequisite, so an unconditional rewrite would force a full rust rebuild
+# on every make even when no cfg changed.
+if [ -f "$out" ] && cmp -s "$tmp_out" "$out"; then
+	rm -f "$tmp_out"
+else
+	mv "$tmp_out" "$out"
+fi
