@@ -141,6 +141,8 @@ RFPATH_CFLAGS := $(CFLAGS) -I$(ROOT)/include -I$(ROOT)/core \
 	$(if $(wildcard $(ROOT)/rust/hal_com_p2p_ps_host.rs),test-p2p-ps-rust,) \
 	test-fw-rsvdpage-h2c test-fw-rsvdpage-h2c-rust \
 	test-fw-dbg-h2c test-fw-dbg-h2c-rust \
+	test-wow-rxdma \
+	$(if $(wildcard $(ROOT)/rust/hal_com_wow_rxdma_host.rs),test-wow-rxdma-rust,) \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
 	test-fw-bcn-offload test-fw-bcn-offload-rust \
@@ -209,6 +211,8 @@ test: test-c test-rust test-rsvd test-rsvd-rust test-chip test-chip-rust test-tr
 	$(if $(wildcard $(ROOT)/rust/hal_com_p2p_ps_host.rs),test-p2p-ps-rust,) \
 	test-fw-rsvdpage-h2c test-fw-rsvdpage-h2c-rust \
 	test-fw-dbg-h2c test-fw-dbg-h2c-rust \
+	test-wow-rxdma \
+	$(if $(wildcard $(ROOT)/rust/hal_com_wow_rxdma_host.rs),test-wow-rxdma-rust,) \
 	test-fw-aoac-rsvd \
 	$(if $(wildcard $(ROOT)/rust/hal_com_fw_aoac_rsvd_host.rs),test-fw-aoac-rsvd-rust,) \
 	test-fw-bcn-offload test-fw-bcn-offload-rust \
@@ -2318,6 +2322,36 @@ test_hal_com_fw_dbg_h2c_rust: test_hal_com_fw_dbg_h2c.c hal_com_fw_dbg_h2c_shim.
 		hal_com_fw_dbg_h2c_c_oracle.c librust_hal_com_fw_dbg_h2c.a
 endif
 
+# W4-149: WOW RX-DMA pause / release helpers (USB WOW profile L2)
+WOW_RXDMA_CFLAGS := -DCONFIG_WOWLAN -DCONFIG_USB_HCI
+
+test-wow-rxdma: test_hal_com_wow_rxdma
+	./test_hal_com_wow_rxdma
+
+test_hal_com_wow_rxdma: test_hal_com_wow_rxdma.c hal_com_wow_rxdma_shim.c \
+		hal_com_wow_rxdma_c_oracle.c
+	$(CC) $(CFLAGS) $(WOW_RXDMA_CFLAGS) -I../include -o $@ test_hal_com_wow_rxdma.c \
+		hal_com_wow_rxdma_shim.c hal_com_wow_rxdma_c_oracle.c
+
+ifneq ($(wildcard $(ROOT)/rust/hal_com_wow_rxdma_host.rs),)
+RUST_WOW_RXDMA := $(ROOT)/rust/hal_com_wow_rxdma_host.rs
+
+librust_hal_com_wow_rxdma.a: $(RUST_WOW_RXDMA)
+	rustc --edition 2021 -C opt-level=2 -C overflow-checks=on \
+		--cfg host_hal_com_wow_rxdma_test \
+		--cfg config_wowlan --cfg config_usb_hci \
+		--crate-type staticlib $(RUST_WOW_RXDMA) -o $@
+
+test-wow-rxdma-rust: test_hal_com_wow_rxdma_rust
+	./test_hal_com_wow_rxdma_rust
+
+test_hal_com_wow_rxdma_rust: test_hal_com_wow_rxdma.c hal_com_wow_rxdma_shim.c \
+		hal_com_wow_rxdma_c_oracle.c librust_hal_com_wow_rxdma.a
+	$(CC) $(CFLAGS) $(WOW_RXDMA_CFLAGS) -I../include -DRUST_HAL_COM_WOW_RXDMA_RUST -o $@ \
+		test_hal_com_wow_rxdma.c hal_com_wow_rxdma_shim.c \
+		hal_com_wow_rxdma_c_oracle.c librust_hal_com_wow_rxdma.a
+endif
+
 FW_AOAC_RSVD_CFLAGS := -DCONFIG_WOWLAN -DCONFIG_GTK_OL -DCONFIG_PNO_SUPPORT
 FW_AOAC_RSVD_SHIM := hal_com_fw_aoac_rsvd_shim.c
 FW_AOAC_RSVD_ORACLE := hal_com_fw_aoac_rsvd_c_oracle.c
@@ -2596,4 +2630,5 @@ clean:
 		test_hal_com_msr test_hal_com_msr_rust librust_hal_com_msr.a \
 		test_hal_com_tx_aclt_set test_hal_com_tx_aclt_set_rust \
 		librust_hal_com_tx_aclt_set.a \
-		test_hal_com_fw_dbg_h2c test_hal_com_fw_dbg_h2c_rust librust_hal_com_fw_dbg_h2c.a
+		test_hal_com_fw_dbg_h2c test_hal_com_fw_dbg_h2c_rust librust_hal_com_fw_dbg_h2c.a \
+		test_hal_com_wow_rxdma test_hal_com_wow_rxdma_rust librust_hal_com_wow_rxdma.a
