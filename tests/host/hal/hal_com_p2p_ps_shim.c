@@ -72,9 +72,54 @@ const HAL_P2P_PS_PARA *host_p2p_ps_halmac_capture(unsigned idx)
 	return idx < g_halmac_last_count ? &g_halmac_last[idx] : NULL;
 }
 
-struct host_hal_data *host_p2p_ps_get_hal(struct _adapter *a)
+u8 *host_p2p_ps_get_hal(struct _adapter *a)
 {
-	return a ? &((struct host_adapter *)a)->dvobj.hal : NULL;
+	return a ? &((struct host_adapter *)a)->dvobj.hal.p2p_ps_offload : NULL;
+}
+
+u8 host_p2p_ps_wd_ctwindow(void *wd)
+{
+	return wd ? ((struct host_wdinfo *)wd)->ctwindow : 0;
+}
+
+u8 host_p2p_ps_wd_opp_ps(void *wd)
+{
+	return wd ? ((struct host_wdinfo *)wd)->opp_ps : 0;
+}
+
+u8 host_p2p_ps_wd_noa_num(void *wd)
+{
+	return wd ? ((struct host_wdinfo *)wd)->noa_num : 0;
+}
+
+u8 host_p2p_ps_wd_role(void *wd)
+{
+	return wd ? ((struct host_wdinfo *)wd)->role : 0;
+}
+
+u32 host_p2p_ps_wd_noa_duration(void *wd, u8 i)
+{
+	return wd && i < 2 ? ((struct host_wdinfo *)wd)->noa_duration[i] : 0;
+}
+
+u32 host_p2p_ps_wd_noa_interval(void *wd, u8 i)
+{
+	return wd && i < 2 ? ((struct host_wdinfo *)wd)->noa_interval[i] : 0;
+}
+
+u32 host_p2p_ps_wd_noa_start(void *wd, u8 i)
+{
+	return wd && i < 2 ? ((struct host_wdinfo *)wd)->noa_start_time[i] : 0;
+}
+
+u8 host_p2p_ps_wd_noa_count(void *wd, u8 i)
+{
+	return wd && i < 2 ? ((struct host_wdinfo *)wd)->noa_count[i] : 0;
+}
+
+u8 host_p2p_ps_sta_macid(void *psta)
+{
+	return psta ? ((struct host_sta_info *)psta)->cmn.mac_id : 0;
 }
 
 struct host_wdinfo *host_p2p_ps_get_wd(struct _adapter *a)
