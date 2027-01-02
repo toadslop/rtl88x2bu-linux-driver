@@ -67,6 +67,16 @@ static u8 run_jaguar_enable_clear(void)
 	return CHECK(a, _TRUE);
 }
 
+static u8 run_jaguar_enable_timeout(void)
+{
+	struct _adapter *a = host_wow_ctrl_adapter();
+
+	host_wow_ctrl_reset();
+	host_wow_ctrl_set_jaguar(_TRUE);
+	host_wow_ctrl_set_wake_reason(0x55);
+	return CHECK(a, _TRUE);
+}
+
 static u8 run_jaguar_disable_clear(void)
 {
 	struct _adapter *a = host_wow_ctrl_adapter();
@@ -79,7 +89,7 @@ static u8 run_jaguar_disable_clear(void)
 	return CHECK(a, _FALSE);
 }
 
-static u8 run_jaguar_disable_stuck(void)
+static u8 run_jaguar_disable_stuck_fe1(void)
 {
 	struct _adapter *a = host_wow_ctrl_adapter();
 
@@ -87,6 +97,17 @@ static u8 run_jaguar_disable_stuck(void)
 	host_wow_ctrl_set_jaguar(_TRUE);
 	host_wow_ctrl_set_fe1_imr(BIT_FS_RXDONE_INT_EN);
 	host_wow_ctrl_set_rxpkt(0);
+	return CHECK(a, _FALSE);
+}
+
+static u8 run_jaguar_disable_stuck_rxpkt(void)
+{
+	struct _adapter *a = host_wow_ctrl_adapter();
+
+	host_wow_ctrl_reset();
+	host_wow_ctrl_set_jaguar(_TRUE);
+	host_wow_ctrl_set_fe1_imr(0);
+	host_wow_ctrl_set_rxpkt(BIT_RW_RELEASE_EN);
 	return CHECK(a, _FALSE);
 }
 
@@ -107,11 +128,17 @@ int main(void)
 	expect_u32("jag_en", run_jaguar_enable_clear(), _TRUE);
 	expect_u32("jag_en_msleep", host_wow_ctrl_trace.msleep_count, 1);
 
+	expect_u32("jag_en_to", run_jaguar_enable_timeout(), _FALSE);
+	expect_u32("jag_en_to_msleep", host_wow_ctrl_trace.msleep_count, 24);
+
 	expect_u32("jag_dis_ok", run_jaguar_disable_clear(), _TRUE);
 	expect_u32("jag_dis_msleep", host_wow_ctrl_trace.msleep_count, 1);
 
-	expect_u32("jag_dis_stuck", run_jaguar_disable_stuck(), _FALSE);
-	expect_u32("jag_dis_stuck_msleep", host_wow_ctrl_trace.msleep_count, 24);
+	expect_u32("jag_dis_stuck_fe1", run_jaguar_disable_stuck_fe1(), _FALSE);
+	expect_u32("jag_dis_stuck_fe1_msleep", host_wow_ctrl_trace.msleep_count, 24);
+
+	expect_u32("jag_dis_stuck_rx", run_jaguar_disable_stuck_rxpkt(), _FALSE);
+	expect_u32("jag_dis_stuck_rx_msleep", host_wow_ctrl_trace.msleep_count, 24);
 
 	if (fail) {
 		fprintf(stderr, "hal_com_wow_ctrl L2 failed\n");

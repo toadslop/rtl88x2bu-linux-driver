@@ -113,13 +113,8 @@ u32 rtw_rust_hal_com_read32(struct _adapter *adapter, u32 addr)
 	return 0;
 }
 
-void rtw_msleep_os(unsigned int ms)
-{
-	host_wow_ctrl_trace.msleep_count++;
-	host_wow_ctrl_trace.msleep_ms_sum += ms;
-}
-
 void rtw_rust_hal_com_wow_ctrl_msleep(int ms)
 {
-	rtw_msleep_os((unsigned int)ms);
+	host_wow_ctrl_trace.msleep_count++;
+	host_wow_ctrl_trace.msleep_ms_sum += (unsigned int)ms;
 }

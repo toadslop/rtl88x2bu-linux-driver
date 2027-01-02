@@ -4,7 +4,7 @@
 extern u8 rtw_rust_hal_com_wow_ctrl_is_jaguar2_or_3(struct _adapter *adapter);
 extern u8 rtw_rust_hal_com_read8(struct _adapter *adapter, u32 addr);
 extern u32 rtw_rust_hal_com_read32(struct _adapter *adapter, u32 addr);
-extern void rtw_msleep_os(unsigned int ms);
+extern void rtw_rust_hal_com_wow_ctrl_msleep(u8 ms);
 
 u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *adapter, u8 chk_type)
 {
@@ -23,7 +23,7 @@ u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *adapter, u8 chk_type)
 				reason = rtw_rust_hal_com_read8(adapter,
 								REG_WOWLAN_WAKE_REASON);
 				trycnt--;
-				rtw_msleep_os(20);
+				rtw_rust_hal_com_wow_ctrl_msleep(20);
 			}
 			res = reason ? _FALSE : _TRUE;
 		} else {
@@ -32,7 +32,7 @@ u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *adapter, u8 chk_type)
 			while (((fe1_imr & BIT_FS_RXDONE_INT_EN) ||
 				(rxpkt_num & BIT_RW_RELEASE_EN)) &&
 			       trycnt > 1) {
-				rtw_msleep_os(20);
+				rtw_rust_hal_com_wow_ctrl_msleep(20);
 				fe1_imr = rtw_rust_hal_com_read32(adapter,
 								   REG_FE1IMR);
 				rxpkt_num = rtw_rust_hal_com_read32(adapter,
@@ -52,7 +52,7 @@ u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *adapter, u8 chk_type)
 				mstatus = rtw_rust_hal_com_read8(adapter,
 								 REG_WOW_CTRL);
 				trycnt--;
-				rtw_msleep_os(20);
+				rtw_rust_hal_com_wow_ctrl_msleep(20);
 			}
 			res = (mstatus & WOW_CTRL_BIT1) ? _TRUE : _FALSE;
 		} else {
@@ -60,7 +60,7 @@ u8 rtw_hal_check_wow_ctrl_c_oracle(struct _adapter *adapter, u8 chk_type)
 				mstatus = rtw_rust_hal_com_read8(adapter,
 								 REG_WOW_CTRL);
 				trycnt--;
-				rtw_msleep_os(20);
+				rtw_rust_hal_com_wow_ctrl_msleep(20);
 			}
 			res = (mstatus & WOW_CTRL_BIT1) ? _FALSE : _TRUE;
 		}
