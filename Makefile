@@ -2692,8 +2692,8 @@ $(MODULE_NAME)-y += rust/aes_siv.o
 $(MODULE_NAME)-y += rust/aes_ccm.o
 $(MODULE_NAME)-y += rust/aes_gcm.o
 $(MODULE_NAME)-y += rust/ccmp.o
-$(MODULE_NAME)-y += rust/aes_internal.o
-$(MODULE_NAME)-y += rust/aes_internal_enc.o
+# aes_internal / aes_internal_enc kbuild units retired (#2400 slice 1):
+# moved into the rtw-crypto workspace crate ($(RTW_CRYPTO_DIR)/rtw_crypto_kbuild.o).
 # sha256* kbuild units retired (#2400 slice 1): moved into rtw-crypto.
 # rtw_registrypriv_amsdu_mode uses AMSDU_MODE_OFFSET in rust/rtw_crypto_wrap.rs —
 # re-run L1 after any include/drv_types.h _adapter layout change.
@@ -4051,7 +4051,7 @@ migration-progress:
 #   make rust-check-symbols OLD=/tmp/aes-ctr-c.o NEW=rust/aes_ctr.o
 RUST_CHECK_NM ?= $(if $(filter 1,$(LLVM)),llvm-nm,nm)
 
-.PHONY: rust-check-symbols rust-check-symbols-selftest rust-check-symbols-aes-internal rust-check-symbols-aes-internal-part1 rust-check-symbols-aes-internal-part2 rust-check-symbols-aes-internal-part3 rust-objects-aes-ctr rust-objects-aes-omac1 rust-objects-gcmp rust-objects-aes-siv rust-objects-aes-ccm rust-objects-aes-gcm rust-objects-aes-gcm-c rust-objects-ccmp rust-objects-ccmp-c rust-objects-aes-internal rust-objects-aes-internal-c rust-objects-aes-internal-enc rust-objects-aes-internal-enc-c rust-objects-sha256-c rust-objects-rtw-crypto-wrap rust-objects-rtw-crypto-wrap-c rust-objects-rtw-chplan rust-objects-rtw-chplan-c rust-check-symbols-rtw-chplan rust-objects-rtw-swcrypto rust-objects-rtw-swcrypto-c rust-check-symbols-rtw-swcrypto rust-objects-rtw-ieee80211 rust-objects-rtw-ieee80211-c rust-check-symbols-rtw-ieee80211 rust-objects-rtw-security rust-objects-rtw-security-c rust-check-symbols-rtw-security rust-objects-rtw-security-rest rust-objects-rtw-security-rest-misc-c rust-check-symbols-rtw-security-rest-misc rust-objects-rtw-wlan-util rust-objects-rtw-wlan-util-c rust-check-symbols-rtw-wlan-util
+.PHONY: rust-check-symbols rust-check-symbols-selftest rust-check-symbols-aes-internal rust-check-symbols-aes-internal-part1 rust-check-symbols-aes-internal-part2 rust-check-symbols-aes-internal-part3 rust-objects-aes-ctr rust-objects-aes-omac1 rust-objects-gcmp rust-objects-aes-siv rust-objects-aes-ccm rust-objects-aes-gcm rust-objects-aes-gcm-c rust-objects-ccmp rust-objects-ccmp-c rust-objects-aes-internal-c rust-objects-aes-internal-enc-c rust-objects-rtw-crypto rust-objects-sha256-c rust-objects-rtw-crypto-wrap rust-objects-rtw-crypto-wrap-c rust-objects-rtw-chplan rust-objects-rtw-chplan-c rust-check-symbols-rtw-chplan rust-objects-rtw-swcrypto rust-objects-rtw-swcrypto-c rust-check-symbols-rtw-swcrypto rust-objects-rtw-ieee80211 rust-objects-rtw-ieee80211-c rust-check-symbols-rtw-ieee80211 rust-objects-rtw-security rust-objects-rtw-security-c rust-check-symbols-rtw-security rust-objects-rtw-security-rest rust-objects-rtw-security-rest-misc-c rust-check-symbols-rtw-security-rest-misc rust-objects-rtw-wlan-util rust-objects-rtw-wlan-util-c rust-check-symbols-rtw-wlan-util
 rust-check-symbols:
 	@test -n "$(OLD)" && test -n "$(NEW)" || { \
 		echo "Usage: make rust-check-symbols OLD=path/to/old.o NEW=path/to/new.o [ALLOWLIST=path.allow] [ALLOW_VACUOUS=1]"; \
@@ -4116,11 +4116,14 @@ rust-objects-ccmp-c:
 		exit 1; }
 	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) core/crypto/ccmp.o
 
-rust-objects-aes-internal:
+# rust-objects-aes-internal / rust-objects-aes-internal-enc retired (#2400
+# slice 1): the units moved into the rtw-crypto workspace crate; their
+# codegen object is built here.
+rust-objects-rtw-crypto:
 	@test -n "$(KDIR)" || { \
-		echo "Usage: make KDIR=/path/to/rust-enabled-kernel LLVM=1 rust-objects-aes-internal"; \
+		echo "Usage: make KDIR=/path/to/rust-enabled-kernel LLVM=1 rust-objects-rtw-crypto"; \
 		exit 1; }
-	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) rust/aes_internal.o
+	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) rust-crypto/rtw_crypto_kbuild.o
 
 # L1 OLD reference for full aes-internal swap (C TU still in-tree for host oracle).
 rust-objects-aes-internal-c:
@@ -4130,29 +4133,25 @@ rust-objects-aes-internal-c:
 	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) core/crypto/aes-internal.o
 
 # W2-14 L1: full aes-internal.c swap (no allowlist).
-rust-check-symbols-aes-internal: rust-objects-aes-internal-c rust-objects-aes-internal
-	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust/aes_internal.o
+rust-check-symbols-aes-internal: rust-objects-aes-internal-c rust-objects-rtw-crypto
+	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust-crypto/rtw_crypto_kbuild.o
 
 # W2-11 part 1 L1 (historical): Te0 moved to rust/aes_internal.o.
-rust-check-symbols-aes-internal-part1: rust-objects-aes-internal-c rust-objects-aes-internal
-	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust/aes_internal.o \
+rust-check-symbols-aes-internal-part1: rust-objects-aes-internal-c rust-objects-rtw-crypto
+	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust-crypto/rtw_crypto_kbuild.o \
 		ALLOWLIST=docs/rust-migration/scripts/aes_internal_part1.allow
 
 # W2-12 part 2 L1 (historical): Te0+Td0 in rust/aes_internal.o.
-rust-check-symbols-aes-internal-part2: rust-objects-aes-internal-c rust-objects-aes-internal
-	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust/aes_internal.o \
+rust-check-symbols-aes-internal-part2: rust-objects-aes-internal-c rust-objects-rtw-crypto
+	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust-crypto/rtw_crypto_kbuild.o \
 		ALLOWLIST=docs/rust-migration/scripts/aes_internal_part2.allow
 
 # W2-13 part 3 L1 (historical): Te0+Td0+Td4s+rcons in rust/aes_internal.o.
-rust-check-symbols-aes-internal-part3: rust-objects-aes-internal-c rust-objects-aes-internal
-	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust/aes_internal.o \
+rust-check-symbols-aes-internal-part3: rust-objects-aes-internal-c rust-objects-rtw-crypto
+	$(MAKE) rust-check-symbols OLD=core/crypto/aes-internal.o NEW=rust-crypto/rtw_crypto_kbuild.o \
 		ALLOWLIST=docs/rust-migration/scripts/aes_internal_part3.allow
 
-rust-objects-aes-internal-enc:
-	@test -n "$(KDIR)" || { \
-		echo "Usage: make KDIR=/path/to/rust-enabled-kernel LLVM=1 rust-objects-aes-internal-enc"; \
-		exit 1; }
-	$(MAKE) $(KBUILD_OPTS) -C $(KSRC) M=$(shell pwd) rust/aes_internal_enc.o
+# rust-objects-aes-internal-enc retired (#2400 slice 1): moved into rtw-crypto.
 
 rust-objects-aes-internal-enc-c:
 	@test -n "$(KDIR)" || { \

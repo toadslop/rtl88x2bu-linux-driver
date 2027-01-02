@@ -13,9 +13,9 @@ RUST_GCMP := $(ROOT)/rust/gcmp.rs
 RUST_SIV := $(ROOT)/rust/aes_siv.rs
 RUST_CCM := $(ROOT)/rust/aes_ccm.rs
 RUST_GCM := $(ROOT)/rust/aes_gcm.rs
-RUST_AES_INTERNAL := $(ROOT)/rust/aes_internal.rs
+RUST_AES_INTERNAL := $(ROOT)/rust/crates/crypto/src/aes_internal.rs
 RUST_CCMP := $(ROOT)/rust/ccmp.rs
-RUST_AES_INTERNAL_ENC := $(ROOT)/rust/aes_internal_enc.rs
+RUST_AES_INTERNAL_ENC := $(ROOT)/rust/crates/crypto/src/aes_internal_enc.rs
 RUST_SHA256 := $(ROOT)/rust/crates/crypto/src/sha256_internal.rs
 RUST_SHA256_PRF := $(ROOT)/rust/crates/crypto/src/sha256_prf.rs
 RUST_SHA256_HMAC := $(ROOT)/rust/crates/crypto/src/sha256.rs
@@ -271,7 +271,7 @@ test_aes_internal: test_aes_internal.c $(C_ORACLE_AES_INTERNAL_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_aes_internal.c $(C_ORACLE_AES_INTERNAL_SRCS)
 
 librust_aes_internal.a: $(RUST_AES_INTERNAL)
-	$(RUSTC) $(RUSTFLAGS) --crate-type staticlib $(RUST_AES_INTERNAL) -o $@
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --crate-type staticlib $(RUST_AES_INTERNAL) -o $@
 
 test-aes-internal-rust: test_aes_internal_rust
 	./test_aes_internal_rust aes_internal_vectors.json

@@ -208,3 +208,61 @@ pub extern "C" fn aes_encrypt_deinit(ctx: *mut core::ffi::c_void) {
 pub extern "C" fn rtw_rust_aes_internal_enc_probe() -> i32 {
     AES_BLOCK_SIZE as i32
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The aes_encrypt vectors in the frozen C-oracle file
+    /// (tests/host/crypto/aes_internal_vectors.json) drive the block path.
+    #[test]
+    fn l2_encrypt_vectors() {
+        let doc = testvec::parse(&testvec::load("aes_internal_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            if v.get("fn").expect("fn").as_str() != "aes_encrypt" {
+                continue;
+            }
+            let name = v.get("name").expect("name").as_str();
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let pt: [u8; 16] = testvec::hex(v.get("plaintext").expect("plaintext").as_str())
+                .try_into()
+                .unwrap();
+            let mut ct = [0u8; 16];
+            let ctx = aes_encrypt_init(key.as_ptr(), key.len());
+            assert!(!ctx.is_null(), "vector {name}: init failed");
+            assert_eq!(
+                aes_encrypt(ctx, pt.as_ptr(), ct.as_mut_ptr()),
+                0,
+                "vector {name}"
+            );
+            aes_encrypt_deinit(ctx);
+            assert_eq!(
+                testvec::unhex(&ct),
+                v.get("ciphertext").expect("ciphertext").as_str(),
+                "vector {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn extern_guards() {
+        let key = [0u8; 16];
+        let pt = [0u8; 16];
+        let mut ct = [0u8; 16];
+
+        assert!(aes_encrypt_init(core::ptr::null(), 16).is_null());
+        assert!(aes_encrypt_init(key.as_ptr(), 5).is_null());
+        assert_eq!(
+            aes_encrypt(core::ptr::null_mut(), pt.as_ptr(), ct.as_mut_ptr()),
+            -1
+        );
+
+        let ctx = aes_encrypt_init(key.as_ptr(), key.len());
+        assert!(!ctx.is_null());
+        assert_eq!(aes_encrypt(ctx, core::ptr::null(), ct.as_mut_ptr()), -1);
+        aes_encrypt_deinit(core::ptr::null_mut());
+        aes_encrypt_deinit(ctx);
+        assert_eq!(rtw_rust_aes_internal_enc_probe(), AES_BLOCK_SIZE as i32);
+    }
+}

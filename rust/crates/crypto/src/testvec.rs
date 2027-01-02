@@ -29,6 +29,24 @@ pub(crate) fn unhex(bytes: &[u8]) -> String {
     })
 }
 
+// Link shims: the host L2 harness resolves the moved units' allocator externs
+// from C shims; cargo test binaries link these minimal in-crate definitions.
+// Allocation deliberately leaks and free is a no-op: callers free with a size
+// that may differ from the allocation size, and test processes are short-lived.
+#[no_mangle]
+extern "C" fn os_malloc(sz: usize) -> *mut core::ffi::c_void {
+    if sz == 0 {
+        return core::ptr::null_mut();
+    }
+    let mut v = vec![0u8; sz];
+    let p = v.as_mut_ptr();
+    core::mem::forget(v);
+    p as *mut core::ffi::c_void
+}
+
+#[no_mangle]
+extern "C" fn rtw_mfree(_ptr: *mut core::ffi::c_void, _sz: usize) {}
+
 #[derive(Debug)]
 pub(crate) enum Value {
     Bool(bool),

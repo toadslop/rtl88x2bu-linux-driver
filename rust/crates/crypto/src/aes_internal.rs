@@ -14,7 +14,6 @@
 
 /// Te0 lookup table (W2-11 part 1).
 #[rustfmt::skip]
-#[rustfmt::skip]
 #[no_mangle]
 pub static Te0: [u32; 256] = [
 
@@ -86,7 +85,6 @@ pub static Te0: [u32; 256] = [
 
 /// Td0 lookup table (W2-12 part 2).
 #[rustfmt::skip]
-#[rustfmt::skip]
 #[no_mangle]
 pub static Td0: [u32; 256] = [
     0x51f4a750, 0x7e416553, 0x1a17a4c3, 0x3a275e96,
@@ -157,7 +155,6 @@ pub static Td0: [u32; 256] = [
 
 /// Td4s lookup table (W2-13 part 3, AES_SMALL_TABLES).
 #[rustfmt::skip]
-#[rustfmt::skip]
 #[no_mangle]
 pub static Td4s: [u8; 256] = [
     0x52, 0x09, 0x6a, 0xd5, 0x30, 0x36, 0xa5, 0x38,
@@ -195,7 +192,6 @@ pub static Td4s: [u8; 256] = [
 ];
 
 /// Round constants (W2-13 part 3, AES_SMALL_TABLES).
-#[rustfmt::skip]
 #[rustfmt::skip]
 #[no_mangle]
 pub static rcons: [u8; 10] = [
@@ -344,4 +340,64 @@ pub extern "C" fn rtw_rust_aes_internal_probe() -> core::ffi::c_int {
         + Td0[0] as core::ffi::c_int
         + Td4s[0] as core::ffi::c_int
         + rcons[0] as core::ffi::c_int
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testvec;
+
+    /// The frozen C-oracle vectors from the host L2 harness
+    /// (tests/host/crypto/aes_internal_vectors.json) drive the key schedule.
+    #[test]
+    fn l2_key_setup_vectors() {
+        let doc = testvec::parse(&testvec::load("aes_internal_vectors.json"));
+        for v in doc.get("vectors").expect("vectors key").as_arr() {
+            if v.get("fn").expect("fn").as_str() != "rijndaelKeySetupEnc" {
+                continue;
+            }
+            let name = v.get("name").expect("name").as_str();
+            let key = testvec::hex(v.get("key").expect("key").as_str());
+            let key_bits = v.get("key_bits").expect("key_bits").as_i64() as i32;
+            let expect_rounds = v.get("expect_rounds").expect("expect_rounds").as_i64() as i32;
+            let mut rk = [0u32; 60];
+            let rounds = rijndaelKeySetupEnc(rk.as_mut_ptr(), key.as_ptr(), key_bits);
+            assert_eq!(rounds, expect_rounds, "vector {name}");
+            if rounds <= 0 {
+                continue;
+            }
+            let expect_rk = v.get("rk").expect("rk").as_str();
+            for (i, word) in expect_rk.as_bytes().chunks(8).enumerate() {
+                let expect = u32::from_str_radix(core::str::from_utf8(word).unwrap(), 16).unwrap();
+                assert_eq!(rk[i], expect, "vector {name} word {i}");
+            }
+        }
+    }
+
+    #[test]
+    fn extern_guards() {
+        let key = [0u8; 16];
+        let short = [0u8; 8];
+        let k20 = [0u8; 20];
+        let k24 = [0u8; 24];
+        let mut rk = [0u32; 60];
+
+        assert_eq!(
+            rijndaelKeySetupEnc(core::ptr::null_mut(), key.as_ptr(), 128),
+            -1
+        );
+        assert_eq!(
+            rijndaelKeySetupEnc(rk.as_mut_ptr(), core::ptr::null(), 128),
+            -1
+        );
+        assert_eq!(rijndaelKeySetupEnc(rk.as_mut_ptr(), key.as_ptr(), 100), -1);
+        // Internal length guards below each key-size branch.
+        assert_eq!(rijndael_key_setup_enc(&mut rk, &short, 128), -1);
+        assert_eq!(rijndael_key_setup_enc(&mut rk, &k20, 192), -1);
+        assert_eq!(rijndael_key_setup_enc(&mut rk, &k24, 256), -1);
+        assert_eq!(
+            rtw_rust_aes_internal_probe(),
+            Te0[0] as i32 + Td0[0] as i32 + Td4s[0] as i32 + rcons[0] as i32
+        );
+    }
 }
