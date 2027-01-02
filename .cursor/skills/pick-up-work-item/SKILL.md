@@ -266,6 +266,13 @@ run Path B or C instead. Note in the report which open PRs were deprioritized.
 
 ## Path B — Implement the next ready issue
 
+**Crate-first prioritization (2026-12):** extraction issues (draft IDs `C-*`, epic
+**E13**) are the primary near-term deliverable — `find-work.sh` ranks them first in
+the ready frontier. Prefer selecting a ready `C-*` issue; each one extracts a slice
+into a standalone workspace crate before the next slice is ported. Kernel-tied
+parity lanes still proceed in parallel when no crate issue is ready — do not stall
+Phase 1 work waiting on crate issues.
+
 **When:** no **`needs_prep`** PRs (no open PRs, every open PR is `skipped`, or
 every `eligible` PR is **`merge_ready`**), and
 [`select-ready-issue`](../select-ready-issue/SKILL.md) finds an unblocked issue

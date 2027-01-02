@@ -1,22 +1,25 @@
 # Rust ecosystem strategy
 
-This document is normative for **post-parity** work: reusing crates from the wider
-Rust ecosystem where it makes sense, and extracting reusable pieces of this driver
-for community contribution. It complements
-[`architecture.md`](architecture.md) (layering) and
+This document is normative for reusing crates from the wider Rust ecosystem where it
+makes sense, and extracting reusable pieces of this driver for community contribution.
+It complements [`architecture.md`](architecture.md) (layering) and
 [`test-plan.md`](test-plan.md) (L2 parity gates).
 
-**Phase 1 is unchanged:** port C → Rust with byte/return parity and domain types.
-Do not swap in external crates or publish libraries while behavior is still being
-frozen — the C oracle and L2 vectors are the contract.
+**Extraction (Track B) is prioritized now** — it is the primary near-term deliverable
+(see "Crate-first prioritization" in [`../rust-migration.md`](../rust-migration.md)).
+**Adoption (Track A) remains per-module, post-parity:** do not swap in external crates
+while a module's behavior is still being frozen — the C oracle and L2 vectors are the
+contract.
 
 ## Goals
 
-1. **Adopt existing Rust crates** for generic primitives (AES, SHA-256, GCM, etc.)
-   once parity is locked and the dependency is viable inside an RfL kernel module.
-2. **Extract standalone crates** for 802.11 wire-format and security logic that
+1. **Extract standalone crates** for 802.11 wire-format and security logic that
    is useful beyond this Realtek driver, and contribute them upstream (crates.io
-   and/or shared kernel helpers as RfL matures).
+   and/or shared kernel helpers as RfL matures). **This runs now**, driven by epic
+   **E13** — it is no longer gated on Phase 1 exit.
+2. **Adopt existing Rust crates** for generic primitives (AES, SHA-256, GCM, etc.)
+   module-by-module, once that module's parity is locked and the dependency is
+   viable inside an RfL kernel module.
 
 ## Non-goals
 
@@ -28,14 +31,16 @@ frozen — the C oracle and L2 vectors are the contract.
 
 ## When this work runs
 
-| Phase | Ecosystem work |
-|-------|----------------|
-| **Phase 1** (parity) | Faithful ports only. L2 host harness builds `.rs` sources directly with `rustc` (`host_crypto_test`, etc.) — no `Cargo.toml` required yet. |
-| **Phase 2** (idiomatic) | **Evaluate crate adoption** module-by-module: swap hand-rolled primitives where L2 (and L4 where relevant) stay green. Start a **Cargo workspace** alongside Kbuild for shared logic. |
-| **Phase 3** (ecosystem) | **Publish extracted crates**, trim driver-local duplicates, document contribution paths. Driver may `path =` / vendor / git-depend on extracted crates. |
+| Stream | Ecosystem work |
+|--------|----------------|
+| **Crate-first lane (now)** | Port crate-worthy slices (domain types, IE parse/build, 802.11 frame crypto) with L0–L2 gates, then **extract each into a workspace crate before starting the next slice** — epic **E13**, draft IDs `C-*`. Publishing to crates.io follows when a crate's public surface is stable and its license story is clear. |
+| **Phase 1 parity (parallel)** | Remaining kernel-tied ports (USB/HAL/os_dep) continue in their own lanes; they feed crates only where pure helpers surface. |
+| **Phase 2** (idiomatic) | **Evaluate crate adoption** module-by-module: swap hand-rolled primitives where L2 (and L4 where relevant) stay green. |
+| **Phase 3** (publish) | Publish extracted E13 crates, trim driver-local duplicates, document contribution paths. Driver may consume crates via `path =` / crates.io pin. |
 
-Phase 3 starts after Phase 1 exit (no remaining C objects, STA smoke green). Phase 2
-and Phase 3 can overlap per module once that module’s parity tests are stable.
+Extraction and parity run **in parallel**: crate lanes get selection priority in the
+ready frontier, but do not displace kernel-tied port lanes entirely. Phase 2 and the
+crate-first lane can overlap per module once that module's parity tests are stable.
 
 ## Layering: what can move out
 
@@ -99,7 +104,7 @@ Phase 2.
 
 | Crate (working name) | Source in tree | Audience |
 |----------------------|----------------|----------|
-| `wlan-types` | `rust/domain/types.rs` | MAC addresses, cipher enums, channel/bandwidth newtypes — `no_std` + optional `std`. |
+| `wlan-types` | `rust/domain/types.rs` | The file's landed domain-type surface (`DomainError`, `SecurityType`, `WifiRate`, …) — `no_std` + optional `std`. |
 | `ieee80211-ie` | `rtw_ieee80211` (+ later IE builders) | Management-frame IE parse/build without driver globals. |
 | `wlan-crypto` | CCMP/GCMP/Tkip-adjacent paths, `rtw_swcrypto` pure slices | 802.11 security primitives not covered cleanly by generic `aes-gcm` alone. |
 | `wlan-chplan` (optional) | Pure helpers from `rtw_chplan` | Only if separated from Realtek static tables. |
@@ -167,4 +172,4 @@ Use in addition to the standard verification block in
 
 - **E09** — Phase 2 idiomatic Rust (crate adoption starts here)
 - **E12** — Distribution (driver DKMS/releases; separate from crates.io publish)
-- **E13** — Ecosystem crates (draft epic; children filed after Phase 1 exit)
+- **E13** — Ecosystem crates (**active** — extraction is prioritized ahead of Phase 1 exit; children filed as `C-*`)

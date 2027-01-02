@@ -1,41 +1,47 @@
 ---
-title: "[Epic] Phase 3 — Rust ecosystem (adopt + extract crates)"
+title: "[Epic] Phase 3 — Rust ecosystem (extract + adopt crates)"
 labels: [rust-migration, phase-3]
 type: epic
 id: E13
-blocked_by: [E01]
+blocked_by: []
 ---
 
 ## Goal
 
-After Phase 1 behavior parity: (1) replace hand-rolled primitives with mature Rust
-ecosystem crates where L2 parity holds, and (2) extract reusable 802.11 wire-format
-and security logic as standalone crates for community contribution.
+Extract reusable 802.11 wire-format and security logic as standalone crates for
+community contribution (**prioritized now**, ahead of Phase 1 exit — see
+"Crate-first prioritization" in [`../../rust-migration.md`](../../rust-migration.md)),
+and replace hand-rolled primitives with mature Rust ecosystem crates where L2
+parity holds (per module, post-parity).
 
 Normative plan: [`docs/rust-migration/ecosystem.md`](../ecosystem.md).
 
 ## Context
 
-- Phase 1 ports intentionally mirror C for oracle tests; several crypto units are
-  hand-rolled (`aes_internal`, `sha256_internal`, CCMP/GCMP composition).
-- Generic crates (`aes`, `sha2`, `aes-gcm`, `ccm`, …) overlap parts of Wave 2;
-  802.11-specific layers and IE helpers are gaps worth publishing.
+- Community value comes from standalone, tested, `no_std`-capable 802.11 building
+  blocks — not only from this driver. The extraction wedge (types → IE → frame
+  crypto) is largely already in Rust with L2 coverage on the crypto path.
 - Kbuild compiles each `rust/*.rs` as its own unit today; `domain/types.rs` is
   duplicated via `#[path]` — consolidation into workspace crates is a prerequisite
-  for extraction.
+  for extraction and removes drift.
+- Generic crates (`aes`, `sha2`, `aes-gcm`, `ccm`, …) overlap parts of Wave 2;
+  adoption is evaluated **per module, post-parity** (Track A). Extraction (Track B)
+  is the prioritized stream.
 
-## Children
+## Children (crate-first lane — draft IDs `C-*`)
 
-**Not filed yet.** Slice after Phase 1 exit. Suggested first children:
+Filed via [`file-issues.sh`](file-issues.sh); `C-*` ranks first in the
+`find-work.sh` ready frontier.
 
-- E13-01 — Cargo workspace scaffold (`rust/crates/`) + `wlan-types` from `domain/types`
-- E13-02 — Evaluate `sha2` adoption for `sha256_internal` / `sha256` (L2 gate)
-- E13-03 — Evaluate `aes` + `cipher` adoption for `aes_internal` (L2 gate)
-- E13-04 — Extract `ieee80211-ie` crate from `rtw_ieee80211` pure helpers
-- E13-05 — Extract `wlan-crypto` (CCMP/GCMP framing) after workspace deps land
+- C-01 — Cargo workspace scaffold (`rust/crates/`) + `wlan-types` from `domain/types`
+- C-02 — Extract `ieee80211-ie` crate from `rtw_ieee80211` pure helpers (parse/build)
+- C-03 — Extract `wlan-crypto` pure AAD/nonce builders (self-contained slice)
+- C-04 — Publish readiness: crates.io metadata, licensing (MIT OR Apache-2.0 vs GPL-2.0 driver), MSRV, CI
+- C-05 — `wlan-crypto` CCMP/GCMP frame cores behind an AES-CCM/GCM primitive seam
 
-Late Phase 2 may start E13-02/E13-03 early per module once that module’s L2 suite
-is stable (see ecosystem.md “When this work runs”).
+Later candidates (not filed): `wlan-chplan` (only if separated from Realtek static
+tables); Track A adoption evaluations (`sha2`, `aes`, …) stay per-module post-parity
+and may be drafted under E09/E13 once a module's L2 suite is stable.
 
 ## Exit criteria
 
@@ -48,4 +54,4 @@ is stable (see ecosystem.md “When this work runs”).
 
 - Generic WiFi driver / HAL / USB toolkit
 - Dropping GPL-2.0 driver license
-- Phase 1 parity work or crate swaps without L2 coverage
+- Crate swaps without L2 coverage

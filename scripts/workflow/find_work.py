@@ -166,6 +166,8 @@ def local_spec_path(draft_id: str) -> str | None:
         glob = f"test-{draft_id[1:].zfill(2)}-*.md" if draft_id[1:].isdigit() else f"test-{draft_id[1:].lower()}-*.md"
     elif draft_id.startswith("A"):
         glob = f"arch-{draft_id[1:].zfill(2)}-*.md" if draft_id[1:].isdigit() else f"arch-{draft_id[1:].lower()}-*.md"
+    elif draft_id.startswith("C"):
+        glob = f"crate-{draft_id.split('-')[-1].zfill(2)}-*.md"
     else:
         glob = f"*{draft_id.lower()}*.md"
     matches = sorted(ISSUE_DIR.glob(glob))
@@ -797,7 +799,9 @@ def wave_sort_key(draft_id: str | None) -> tuple:
             num = int(draft_id.split("-", 1)[1])
         except ValueError:
             pass
-    order = {"T": 0, "A": 1, "W": 2, "R": 3}.get(prefix[0], 4)
+    # Prefix ordering used as the final tie-breaker in analyze_issues.rank();
+    # crate-first priority itself is the primary rank key there.
+    order = {"C": 0, "T": 1, "A": 2, "W": 3, "R": 4}.get(prefix[0], 5)
     return (order, num, draft_id)
 
 
@@ -886,13 +890,17 @@ def analyze_issues(
             }
         )
 
-    # Prioritize
+    # Prioritize: crate-first policy — ready `C-*` issues lead the frontier
+    # (after an explicit --issue override); parallel-lane and dependent-count
+    # ordering apply within the crate lane and within the non-crate lanes.
     def rank(c: dict[str, Any]) -> tuple:
         override = 0
         if override_draft and c.get("draftId") == override_draft:
             override = -1
+        is_crate = (c.get("draftId") or "").startswith("C-")
         return (
             override,
+            0 if is_crate else 1,
             0 if c["parallelLane"] else 1,
             -c["dependentCount"],
             c["sortKey"],
