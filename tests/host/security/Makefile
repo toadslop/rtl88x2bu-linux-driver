@@ -29,6 +29,13 @@ CFLAGS  := -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 SWCRYPTO_CFLAGS := $(CFLAGS) -I$(CRYPTO_DIR) -include ../include/host_autoconf.h \
 	-DHOST_CRYPTO_TEST -DHOST_SWCRYPTO_TEST
 RUSTFLAGS := -C opt-level=2 -C overflow-checks=on
+RUST_CORE := $(ROOT)/rust/crates/core
+CORE_RLIB := librtw_core.rlib
+
+$(CORE_RLIB): $(RUST_CORE)/src/lib.rs $(RUST_CORE)/src/types.rs
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --crate-type rlib --crate-name rtw_core -o $@ $(RUST_CORE)/src/lib.rs
+
+
 HOST_JSON := ../crypto/host_vector_json.c
 
 .PHONY: all test test-c test-rust test-wep test-wep-rust test-wep-frames test-wep-frames-rust test-tkip test-tkip-rust test-tkip-phase test-tkip-phase-rust test-tkip-frames test-tkip-frames-rust test-ccmp-primitives test-ccmp-primitives-rust test-ccmp-construct test-ccmp-construct-rust test-ccmp-frames test-ccmp-frames-rust test-gcmp-frames test-gcmp-frames-rust test-rest-misc test-rest-misc-rust test-rest-tdls test-rest-tdls-rust test-aes-gcmp-kernel-layout clean
@@ -151,8 +158,8 @@ test_rest_misc_rust: test_rest_misc.c librust_security_rest_misc.a librust_secur
 test_security: test_security.c $(ORACLE) $(HOST_JSON)
 	$(CC) $(CFLAGS) -o $@ test_security.c $(ORACLE) $(HOST_JSON)
 
-librust_security.a: $(RUST_SECURITY) $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_security_test --crate-type staticlib \
+librust_security.a: $(RUST_SECURITY) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_security_test --crate-type staticlib \
 		$(RUST_SECURITY) -o $@
 
 librust_security_rest.a: $(RUST_SECURITY_REST)
@@ -265,4 +272,4 @@ clean:
 		test_aes_gcmp_kernel_layout \
 		librust_security.a librust_security_rest.a librust_security_rest_gcmp.a \
 		librust_security_rest_misc.a librust_security_rest_tdls.a \
-		librust_security_rest_kernel.a librust_swcrypto.a
+		librust_security_rest_kernel.a librust_swcrypto.a librtw_core.rlib

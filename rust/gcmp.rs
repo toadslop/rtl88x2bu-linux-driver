@@ -3,10 +3,8 @@
 //!
 //! Shared logic in `gcmp_support.rs`; this crate root exports the C ABI shims.
 //!
-//! Domain types are included via `#[path]` because Kbuild compiles each `.rs`
-//! as its own crate (same pattern as `domain_types.rs` / `aes_ctr.rs`). That
-//! duplicates type code in `88x2bu.ko` for the pilot; consolidate into a
-//! shared crate or `include!` only if binary size or drift becomes a concern.
+//! Domain types come from the shared `rtw-core` workspace crate
+//! (`rust/crates/core`), linked once into `88x2bu.ko`.
 //!
 //! The `extern "C"` shims are intentionally stricter than C on invalid `tk_len`:
 //! `AesKey::try_from_slice` accepts only 16/24/32-byte keys and returns `NULL`
@@ -22,8 +20,9 @@
     unreachable_pub
 )]
 
-#[path = "domain/types.rs"]
-mod types;
+// Shared domain types come from the rtw-core workspace crate (rust/crates/core),
+// linked once into 88x2bu.ko; see rustflags-y --extern rtw_core in the Makefile.
+use rtw_core as types;
 
 #[path = "gcmp_support.rs"]
 mod support;

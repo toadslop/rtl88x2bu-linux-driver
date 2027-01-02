@@ -3893,7 +3893,29 @@ $(RUST_GENERATED_CFGS): $(src)/scripts/rust_cfgs.sh \
 $(shell mkdir -p $(dir $(RUST_GENERATED_CFGS)) && \
 	$(src)/scripts/rust_cfgs.sh --out $(RUST_GENERATED_CFGS) --srcdir $(src) --cc $(CC) -- $(ccflags-y))
 
-$(obj)/rust/%.o: $(RUST_GENERATED_CFGS)
+# C-01: one rtw-core workspace crate (rust/crates/core) replaces the
+# #[path]-duplicated rust/domain/types.rs. Kbuild units resolve it via
+# --extern rtw_core=…; the codegen object carries the single linked copy.
+RTW_CORE_DIR := rust-core
+RTW_CORE_OBJ := $(obj)/$(RTW_CORE_DIR)/rtw_core_kbuild.o
+RTW_CORE_RLIB := $(obj)/$(RTW_CORE_DIR)/librtw_core.rlib
+rustflags-y += --extern rtw_core=$(RTW_CORE_RLIB)
+$(MODULE_NAME)-y += $(RTW_CORE_DIR)/rtw_core_kbuild.o
+
+$(RTW_CORE_OBJ): $(src)/rust/crates/core/src/lib.rs \
+		$(src)/rust/crates/core/src/types.rs \
+		$(src)/rust/crates/core/Cargo.toml \
+		$(src)/scripts/rust-core-build.sh
+	$(Q)mkdir -p $(obj)/$(RTW_CORE_DIR)
+	$(Q)$(src)/scripts/rust-core-build.sh --kernel --kdir "$(srctree)" \
+		--out "$(obj)/$(RTW_CORE_DIR)"
+	$(Q)printf 'cmd_rtw_core_kbuild.o := scripts/rust-core-build.sh (generated; no SYMVER CRCs)\n' \
+		> $(obj)/$(RTW_CORE_DIR)/.rtw_core_kbuild.o.cmd
+
+# Every rust Kbuild unit resolves --extern rtw_core=…, so the rlib/object must
+# exist before any of them compile. (rtw_core_kbuild.o lives outside rust/ so
+# the rust/%.o filter does not match itself.)
+$(foreach o,$(filter rust/%.o,$($(MODULE_NAME)-y)),$(eval $(obj)/$(o): | $(RTW_CORE_OBJ)))
 
 rustflags-y += @$(RUST_GENERATED_CFGS)
 endif
@@ -6979,6 +7001,8 @@ clean:
 	cd os_dep ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko
 	cd platform ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko
 	cd rust ; rm -fr *.mod.c *.mod *.o .*.cmd *.ko *.rmeta 2>/dev/null || true
+	rm -fr rust-core
+	rm -fr rust/crates/core/build rust/crates/target
 	rm -fr Module.symvers ; rm -fr Module.markers ; rm -fr modules.order
 	rm -fr *.mod.c *.mod *.o .*.cmd *.ko *~
 	rm -fr .tmp_versions

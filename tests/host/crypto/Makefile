@@ -32,6 +32,13 @@ WRAP_CFLAGS := -Wall -Wextra -Werror -Wno-unused-parameter -O2 \
 # Match kernel CONFIG_RUST_OVERFLOW_CHECKS so host L2 catches wrap panics
 # that would abort in extern "C" under /opt/linux.
 RUSTFLAGS := -C opt-level=2 -C overflow-checks=on
+RUST_CORE := $(ROOT)/rust/crates/core
+CORE_RLIB := librtw_core.rlib
+
+$(CORE_RLIB): $(RUST_CORE)/src/lib.rs $(RUST_CORE)/src/types.rs
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --crate-type rlib --crate-name rtw_core -o $@ $(RUST_CORE)/src/lib.rs
+
+
 
 AES_LEAF_SRCS := \
 	$(CRYPTO)/aes-internal.c \
@@ -131,8 +138,8 @@ test-aes-gcm-c: test_aes_gcm
 test_aes_gcm: test_aes_gcm.c $(C_ORACLE_GCM_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_aes_gcm.c $(C_ORACLE_GCM_SRCS)
 
-librust_aes_gcm.a: $(RUST_GCM) $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_GCM) -o $@
+librust_aes_gcm.a: $(RUST_GCM) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_GCM) -o $@
 
 test-aes-gcm-rust: test_aes_gcm_rust
 	./test_aes_gcm_rust aes_gcm_vectors.json
@@ -148,8 +155,8 @@ test-c: test_aes_ctr
 test_aes_ctr: test_aes_ctr.c $(C_ORACLE_CTR_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_aes_ctr.c $(C_ORACLE_CTR_SRCS)
 
-librust_aes_ctr.a: $(RUST_CTR) $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_CTR) -o $@
+librust_aes_ctr.a: $(RUST_CTR) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_CTR) -o $@
 
 test-rust: test_aes_ctr_rust
 	./test_aes_ctr_rust aes_ctr_vectors.json
@@ -163,8 +170,8 @@ test-omac1-c: test_aes_omac1
 test_aes_omac1: test_aes_omac1.c $(C_ORACLE_OMAC_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_aes_omac1.c $(C_ORACLE_OMAC_SRCS)
 
-librust_aes_omac1.a: $(RUST_OMAC) $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_OMAC) -o $@
+librust_aes_omac1.a: $(RUST_OMAC) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_OMAC) -o $@
 
 test-omac1-rust: test_aes_omac1_rust
 	./test_aes_omac1_rust aes_omac1_vectors.json
@@ -186,8 +193,8 @@ test-gcmp-c: test_gcmp
 test_gcmp: test_gcmp.c $(C_ORACLE_GCMP_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_gcmp.c $(C_ORACLE_GCMP_SRCS)
 
-librust_gcmp.a: $(RUST_GCMP) $(ROOT)/rust/gcmp_support.rs $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_GCMP) -o $@
+librust_gcmp.a: $(RUST_GCMP) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_GCMP) -o $@
 
 test-gcmp-rust: test_gcmp_rust
 	./test_gcmp_rust gcmp_vectors.json
@@ -212,8 +219,8 @@ test-aes-siv-c: test_aes_siv
 test_aes_siv: test_aes_siv.c $(C_ORACLE_SIV_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_aes_siv.c $(C_ORACLE_SIV_SRCS)
 
-librust_aes_siv.a: $(RUST_SIV) $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_SIV) -o $@
+librust_aes_siv.a: $(RUST_SIV) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_SIV) -o $@
 
 test-aes-siv-rust: test_aes_siv_rust
 	./test_aes_siv_rust aes_siv_vectors.json
@@ -238,8 +245,8 @@ test-ccmp-c: test_ccmp
 test_ccmp: test_ccmp.c $(C_ORACLE_CCMP_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_ccmp.c $(C_ORACLE_CCMP_SRCS)
 
-librust_ccmp.a: $(RUST_CCMP) $(ROOT)/rust/ccmp_support.rs $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_CCMP) -o $@
+librust_ccmp.a: $(RUST_CCMP) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_CCMP) -o $@
 
 test-ccmp-rust: test_ccmp_rust
 	./test_ccmp_rust ccmp_vectors.json
@@ -293,8 +300,8 @@ test-aes-ccm-c: test_aes_ccm
 test_aes_ccm: test_aes_ccm.c $(C_ORACLE_CCM_SRCS)
 	$(CC) $(CFLAGS) -o $@ test_aes_ccm.c $(C_ORACLE_CCM_SRCS)
 
-librust_aes_ccm.a: $(RUST_CCM) $(ROOT)/rust/domain/types.rs
-	$(RUSTC) $(RUSTFLAGS) --cfg host_crypto_test --crate-type staticlib $(RUST_CCM) -o $@
+librust_aes_ccm.a: $(RUST_CCM) $(CORE_RLIB)
+	$(RUSTC) $(RUSTFLAGS) --edition 2021 --extern rtw_core=$(CORE_RLIB) --cfg host_crypto_test --crate-type staticlib $(RUST_CCM) -o $@
 
 test-aes-ccm-rust: test_aes_ccm_rust
 	./test_aes_ccm_rust aes_ccm_vectors.json
@@ -417,4 +424,5 @@ clean:
 	      test_sha256_internal test_sha256_internal_rust librust_sha256_internal.a \
 	      test_sha256_prf test_sha256_prf_rust librust_sha256_prf.a \
 	      test_hmac_sha256 test_hmac_sha256_rust librust_sha256.a \
-	      test_rtw_crypto_wrap test_rtw_crypto_wrap_rust librust_rtw_crypto_wrap.a
+	      test_rtw_crypto_wrap test_rtw_crypto_wrap_rust librust_rtw_crypto_wrap.a \
+	      librtw_core.rlib

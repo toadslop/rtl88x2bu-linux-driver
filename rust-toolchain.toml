@@ -1,0 +1,4 @@
+# Matches the pinned kernel's minimum rustc (docs/rust-migration/dev-environment.md)
+# and the CI clippy/rustfmt toolchain (RUSTUP_TOOLCHAIN=1.83.0).
+[toolchain]
+channel = "1.83.0"

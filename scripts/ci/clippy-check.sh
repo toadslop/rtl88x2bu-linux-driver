@@ -84,6 +84,24 @@ for f in "${files[@]}"; do
 	fi
 done
 
+# Workspace crates (C-01): run real cargo clippy on the manifest-driven crates
+# (rust/crates/) — this path no longer depends on per-file kbuild cfg guessing.
+if [ -f "rust/crates/Cargo.toml" ]; then
+	ws_out="${tmpdir}/workspace-clippy.log"
+	set +e
+	(cd rust/crates && cargo clippy --workspace --all-targets) >"${ws_out}" 2>&1
+	ws_rc=$?
+	set -e
+	ws_warns=$(grep -cE '^warning' "${ws_out}" 2>/dev/null || true)
+	if [ "${ws_rc}" -ne 0 ]; then
+		echo "| \`cargo clippy (workspace)\` | fail | ${ws_warns} |" >>"${summary}"
+	else
+		echo "| \`cargo clippy (workspace)\` | ok | ${ws_warns} |" >>"${summary}"
+	fi
+	echo "--- cargo clippy --workspace (rc=${ws_rc}, ${ws_warns} warnings) ---" >>"${tmpdir}/warnings.txt"
+	grep '^warning' "${ws_out}" >>"${tmpdir}/warnings.txt" 2>/dev/null || true
+fi
+
 {
 	echo
 	echo "**Checked:** ${checked} · **Skipped (compile):** ${skipped} · **With warnings:** ${warn_files} · **Warning lines:** ${warn_total}"
