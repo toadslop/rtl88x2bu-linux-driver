@@ -2289,6 +2289,15 @@ librust_hal_com_fw_rsvdpage_h2c.a: $(RUST_FW_RSVDPAGE_H2C)
 test-fw-rsvdpage-h2c-rust: test_hal_com_fw_rsvdpage_h2c_rust
 	./test_hal_com_fw_rsvdpage_h2c_rust
 
+# W4-148: FW debug message packet reserved-page H2C (C oracle L2)
+test-fw-dbg-h2c: test_hal_com_fw_dbg_h2c
+	./test_hal_com_fw_dbg_h2c
+
+test_hal_com_fw_dbg_h2c: test_hal_com_fw_dbg_h2c.c hal_com_fw_dbg_h2c_shim.c \
+		hal_com_fw_dbg_h2c_c_oracle.c
+	$(CC) $(CFLAGS) -I../include -o $@ test_hal_com_fw_dbg_h2c.c \
+		hal_com_fw_dbg_h2c_shim.c hal_com_fw_dbg_h2c_c_oracle.c
+
 FW_AOAC_RSVD_CFLAGS := -DCONFIG_WOWLAN -DCONFIG_GTK_OL -DCONFIG_PNO_SUPPORT
 FW_AOAC_RSVD_SHIM := hal_com_fw_aoac_rsvd_shim.c
 FW_AOAC_RSVD_ORACLE := hal_com_fw_aoac_rsvd_c_oracle.c
